@@ -1,0 +1,246 @@
+/* © 2026 김용현 */
+/* 문항 목록 */
+.table-container {
+  background: var(--surface);
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-4) var(--sp-4) var(--sp-3);
+}
+
+.table-summary {
+  font-size: var(--fs-body);
+  color: var(--text);
+}
+.table-summary strong {
+  color: var(--text-strong);
+  font-weight: var(--fw-semibold);
+}
+
+.table-wrapper { overflow-x: auto; }
+
+/* 표 */
+#dataTable {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+table#dataTable { min-width: 1770px; }
+
+#dataTable thead th {
+  height: 36px;
+  padding: 0 8px;
+  text-align: center;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-regular);
+  color: var(--text-muted);
+  white-space: nowrap;
+  background: var(--gray-50);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+/* 정렬 머리 */
+#dataTable thead th.sortable { padding: 0 4px; }
+.th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.th-sort:hover { background: var(--gray-200); color: var(--text-strong); }
+.th-sort .icon { color: var(--icon-muted); }
+th.asc .th-sort, th.desc .th-sort { color: var(--text-strong); font-weight: var(--fw-semibold); }
+th.asc .th-sort .icon, th.desc .th-sort .icon { color: var(--text-strong); }
+th.asc .th-sort .icon path { d: path("m7 9 5-5 5 5"); }
+th.desc .th-sort .icon path { d: path("m7 15 5 5 5-5"); }
+
+/* 열 너비: 학년도, 분류, 번호, 유형, 배점, 과목, 세부과목, 발문, 문항 내용, 작성 방법, 정답 개념, 문제 */
+#dataTable thead th:nth-child(1), #dataTable tbody td:nth-child(1) { width: 64px; text-align: center; }
+#dataTable thead th:nth-child(2), #dataTable tbody td:nth-child(2) { width: 76px; text-align: center; }
+#dataTable thead th:nth-child(3), #dataTable tbody td:nth-child(3) { width: 48px; text-align: center; }
+#dataTable thead th:nth-child(4), #dataTable tbody td:nth-child(4) { width: 72px; text-align: center; }
+#dataTable thead th:nth-child(5), #dataTable tbody td:nth-child(5) { width: 48px; text-align: center; }
+#dataTable thead th:nth-child(6), #dataTable tbody td:nth-child(6) { width: 96px; }
+#dataTable thead th:nth-child(7), #dataTable tbody td:nth-child(7) { width: 104px; }
+#dataTable thead th:nth-child(8), #dataTable tbody td:nth-child(8) { width: 240px; }
+#dataTable thead th:nth-child(9), #dataTable tbody td:nth-child(9) { width: 360px; }
+#dataTable thead th:nth-child(10), #dataTable tbody td:nth-child(10) { width: 300px; }
+#dataTable thead th:nth-child(11), #dataTable tbody td:nth-child(11) { width: 172px; }
+#dataTable thead th:nth-child(12), #dataTable tbody td:nth-child(12) { width: 110px; text-align: center; }
+#dataTable thead th:nth-child(13), #dataTable tbody td:nth-child(13) { width: 80px; text-align: center; }
+
+#dataTable thead th:nth-child(n+6) { text-align: left; }
+#dataTable thead th:nth-child(n+12) { text-align: center; }
+
+/* 줄 */
+#dataTable tbody tr.q-row {
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+#dataTable tbody tr + tr td { border-top: 1px solid var(--line); }
+#dataTable tbody tr.q-row:hover { background: var(--gray-50); }
+
+#dataTable tbody td {
+  padding: 10px 8px;
+  font-size: var(--fs-body);
+  color: var(--text);
+  vertical-align: top;
+}
+
+/* 과목은 조금 진하게 */
+#dataTable tbody td:nth-child(6) { color: var(--text-strong); }
+
+#dataTable tbody td strong { font-weight: var(--fw-semibold); color: var(--text-strong); }
+
+/* 발문, 문항 내용 3줄까지 */
+.cell-expandable .cell-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.5;
+}
+
+.cell-expandable.expanded .cell-text {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+.btn-expand { display: none; }
+
+.btn-expand.visible {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  margin-top: 2px;
+  padding: 0 4px;
+  margin-left: -4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-expand:hover { background: var(--fill-subtle); color: var(--text-strong); }
+
+@media (max-width: 768px) {
+  .table-header { padding: var(--sp-3); }
+}
+
+/* 정답 개념 칩 */
+.concept-cell { min-width: 140px; }
+.concept-chip {
+  display: inline-block;
+  margin: 0 4px 4px 0;
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-badge);
+  font-size: var(--fs-small);
+  color: var(--text-strong);
+  white-space: nowrap;
+}
+/* 아직 검수하지 않은 개념: 점선과 흐린 글자 */
+.concept-unverified .concept-chip {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+/* ===== 휴대폰: 표를 카드로 (가로 스크롤 없음) =====
+   열 순서: 1 학년도, 2 분류, 3 번호, 4 유형, 5 배점, 6 과목, 7 세부과목,
+   8 발문, 9 문항 내용, 10 작성 방법, 11 정답 개념, 12 3개년, 13 문제 */
+@media (max-width: 768px) {
+  .table-wrapper { overflow-x: visible; }
+  table#dataTable { min-width: 0; table-layout: auto; }
+  #dataTable thead { display: none; }
+  #dataTable tbody tr.q-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding: var(--sp-3) var(--sp-4);
+    border-bottom: 1px solid var(--line);
+  }
+  #dataTable tbody tr.q-row td {
+    display: block;
+    width: auto !important;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left !important;
+  }
+  #dataTable tbody tr.q-row td:nth-child(1) { color: var(--text-strong); font-weight: var(--fw-semibold); }
+  #dataTable tbody tr.q-row td:nth-child(1)::after { content: "학년도"; }
+  #dataTable tbody tr.q-row td:nth-child(3)::after { content: "번"; }
+  #dataTable tbody tr.q-row td:nth-child(5) strong::after { content: "점"; font-weight: var(--fw-regular); }
+  /* 과목, 세부과목은 한 줄 아래 작은 글씨로 */
+  #dataTable tbody tr.q-row td:nth-child(6) { flex-basis: auto; margin-left: auto; font-size: var(--fs-small); color: var(--text-muted); }
+  #dataTable tbody tr.q-row td:nth-child(7) { font-size: var(--fs-small); color: var(--text-muted); }
+  /* 발문과 정답 개념은 한 줄을 다 쓴다 */
+  #dataTable tbody tr.q-row td:nth-child(8),
+  #dataTable tbody tr.q-row td:nth-child(11) { flex: 0 0 100%; }
+  #dataTable tbody tr.q-row td:nth-child(8) { color: var(--text-strong); word-break: keep-all; overflow-wrap: break-word; }
+  /* 문항 내용, 작성 방법, 문제 단추는 카드에서 뺀다 (카드를 누르면 문제가 열린다) */
+  #dataTable tbody tr.q-row td:nth-child(9),
+  #dataTable tbody tr.q-row td:nth-child(10),
+  #dataTable tbody tr.q-row td:nth-child(13) { display: none; }
+  #dataTable tbody tr.q-row td.recency-cell:empty { display: none; }
+  #dataTable tbody tr.q-row td.concept-cell:empty { display: none; }
+  .concept-cell { min-width: 0; }
+}
+
+/* 휴대폰에서만: 카드를 누르면 문제가 열린다는 안내 */
+.tap-hint { display: none; }
+@media (max-width: 768px) {
+  .tap-hint {
+    display: block;
+    flex-basis: 100%;
+    margin: 0;
+    font-size: var(--fs-small);
+    color: var(--text-muted);
+  }
+}
+
+/* 예시답안 개수 */
+.answer-count {
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+
+/* 3개년 표시: 두 꼬리표는 색만이 아니라 채움과 테두리로도 구분된다 */
+.recency-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--text-strong);
+  border-radius: var(--r-badge);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+.recency-recent { background: var(--text-strong); color: var(--surface); }
+.recency-overlap { background: transparent; color: var(--text-strong); }
+.recency-unverified { opacity: 0.55; }
+.concept-chip.concept-recent { text-decoration: line-through; color: var(--text-muted); }

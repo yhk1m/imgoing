@@ -1,0 +1,113 @@
+/* © 2026 김용현 */
+/* 문제 보기 */
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(16, 20, 26, 0.88);
+  animation: fade-in var(--dur) var(--ease-enter);
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-content {
+  position: relative;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 90%;
+  max-width: 1200px;
+  max-height: 92vh;
+  overflow-y: auto;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.modal-image {
+  /* 임용 문항은 한 쪽 전체를 차지하기도 해서 높이를 줄이지 않고 창 안에서 세로로 스크롤한다 */
+  max-width: 100%;
+  height: auto;
+  flex-shrink: 0;
+  border-radius: var(--r-control);
+  background: #ffffff;
+}
+
+.modal-close,
+.modal-nav {
+  position: fixed;
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.modal-close:hover,
+.modal-nav:hover { background: rgba(255, 255, 255, 0.22); }
+
+.modal-close {
+  top: var(--sp-4);
+  right: var(--sp-4);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.modal-nav {
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 72px;
+  border-radius: var(--r-control);
+}
+
+.modal-nav-prev { left: var(--sp-4); }
+.modal-nav-next { right: var(--sp-4); }
+
+.modal-info {
+  margin-top: var(--sp-3);
+  color: #e4e7ec;
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: pre;
+}
+
+.modal-loading {
+  color: #e4e7ec;
+  text-align: center;
+}
+.modal-loading .spinner {
+  border-color: rgba(255, 255, 255, 0.2);
+  border-top-color: #ffffff;
+}
+
+.modal-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-10);
+  color: #c4cad3;
+  text-align: center;
+}
+.modal-error strong { color: #ffffff; font-size: var(--fs-title-s); font-weight: var(--fw-semibold); }
+.modal-error small { margin-top: var(--sp-3); color: #a9b1bd; font-size: var(--fs-caption); }
+
+@media (max-width: 768px) {
+  .modal-close { top: var(--sp-2); right: var(--sp-2); }
+  .modal-nav { width: 44px; height: 56px; }
+  .modal-nav-prev { left: var(--sp-1); }
+  .modal-nav-next { right: var(--sp-1); }
+  .modal-content { width: calc(100% - 104px); }
+  .modal-info { white-space: pre-wrap; }
+}

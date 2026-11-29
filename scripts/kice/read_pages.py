@@ -1,0 +1,143 @@
+# © 2026 김용현
+"""PDF 한 개를 쪽별 글줄 목록으로 읽는다."""
+import re
+
+import fitz
+import numpy as np
+import pytesseract
+from PIL import Image
+
+
+def read_text_pdf(path):
+    """글자 층이 있는 PDF 용.
+    [{index, width, height, lines:[{x0,y0,x1,y1,text,size}], hrules:[y]}] 를 돌려준다.
+    hrules 는 쪽 너비의 60% 를 넘는 가로줄의 y 값이다(머리 줄, 제목 상자 아래 줄, 꼬리 줄)."""
+    pages = []
+    doc = fitz.open(path)
+    for index, page in enumerate(doc):
+        lines = []
+        for block in page.get_text("dict")["blocks"]:
+            if block["type"] != 0:
+                continue
+            for line in block["lines"]:
+                text = "".join(span["text"] for span in line["spans"]).strip()
+                if not text:
+                    continue
+                x0, y0, x1, y1 = line["bbox"]
+                lines.append({"x0": x0, "y0": y0, "x1": x1, "y1": y1, "text": text,
+                              "size": max(span["size"] for span in line["spans"])})
+        hrules = sorted(d["rect"].y0 for d in page.get_drawings()
+                        if d["rect"].height < 2 and d["rect"].width > page.rect.width * 0.6)
+        pages.append({"index": index, "width": page.rect.width, "height": page.rect.height,
+                      "lines": lines, "hrules": hrules})
+    return pages
+
+
+
+pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+TESSDATA = r"C:\Users\Public\tessdata"
+SCAN_DPI = 200
+SCAN_LINE_SIZE = 13.2    # OCR 은 글자 크기를 모르므로 모든 줄을 번호 닻이 될 수 있는 크기로 둔다
+
+
+def words_to_lines(words, scale):
+    """Tesseract 낱말 목록을 줄로 묶고 좌표를 pt 로 바꾼다."""
+    groups = {}
+    for w in words:
+        if not w["text"].strip():
+            continue
+        groups.setdefault((w["block"], w["par"], w["line"]), []).append(w)
+    lines = []
+    for items in groups.values():
+        items.sort(key=lambda w: w["left"])
+        x0 = min(w["left"] for w in items) * scale
+        y0 = min(w["top"] for w in items) * scale
+        x1 = max(w["left"] + w["width"] for w in items) * scale
+        y1 = max(w["top"] + w["height"] for w in items) * scale
+        lines.append({"x0": x0, "y0": y0, "x1": x1, "y1": y1,
+                      "text": " ".join(w["text"] for w in items), "size": SCAN_LINE_SIZE})
+    return lines
+
+
+# 스캔본 번호 찾기 (2026-11-30). OCR 은 번호를 자주 놓치거나 잘못 읽는다(2012: 40개 중 27개).
+# 대신 그림에서 찾는다. 번호 줄만 단 왼쪽 끝(88, 433.8pt)에 딱 붙어 시작하고
+# 발문 둘째 줄, 선택지, 자료는 99pt 이상 안쪽에서 시작한다.
+INK_DARK = 140
+ANCHOR_LEFT_TOL = 1.6     # pt
+SCAN_BODY_SIZE = 11.2     # 번호가 아닌 줄의 글자 크기 (닻으로 잡히지 않게)
+ANCHOR_SIZE = 13.2
+
+
+def ink_anchors(dark, page_width, scale):
+    """dark: 쪽 그림의 잉크 여부(bool 배열). [(col, y_pt)] 를 위에서 아래로 돌려준다."""
+    found = []
+    for col, base_x in ((0, 88.0), (1, 433.8)):
+        ax = base_x * page_width / 842.0
+        x_lo, x_hi = int((ax - 6) / scale), int((ax + 30) / scale)
+        rows = np.where(dark[:, x_lo:x_hi].any(axis=1))[0]
+        groups = []
+        for r in rows:
+            if groups and r - groups[-1][1] <= 3:
+                groups[-1][1] = r
+            else:
+                groups.append([r, r])
+        for g0, g1 in groups:
+            height, top = (g1 - g0) * scale, g0 * scale
+            if not (6 <= height <= 16) or not (120 <= top <= 1090):
+                continue
+            xs = np.where(dark[g0:g1 + 1, x_lo:x_hi].any(axis=0))[0]
+            if abs((x_lo + xs[0]) * scale - ax) <= ANCHOR_LEFT_TOL:
+                found.append((col, top, ax))
+    return found
+
+
+def ink_hrules(dark, scale):
+    """쪽 너비의 60% 를 넘는 가로줄의 y (pt). 글자 층의 hrules 와 같은 구실."""
+    wide = np.where(dark.sum(axis=1) > dark.shape[1] * 0.6)[0]
+    ys = []
+    for r in wide:
+        if not ys or r - ys[-1][1] > 2:
+            ys.append([r, r])
+        else:
+            ys[-1][1] = r
+    return [g[0] * scale for g in ys]
+
+
+def read_scan_pdf(path, last_page=None):
+    """글자 층이 없는 PDF 용. 쪽을 그림으로 만들어 OCR 한다. read_text_pdf 와 같은 모양을 돌려준다.
+    번호 닻은 그림에서 찾고, 읽는 순서대로 1, 2, 3 ... 을 붙인다 (1차 객관식은 번호가 1부터 이어진다)."""
+    pages = []
+    number = 0
+    scale = 72 / SCAN_DPI
+    doc = fitz.open(path)
+    for index, page in enumerate(doc):
+        if last_page is not None and index >= last_page:
+            break
+        pix = page.get_pixmap(dpi=SCAN_DPI)
+        img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+        data = pytesseract.image_to_data(img, lang="kor", config=f"--tessdata-dir {TESSDATA} --psm 3",
+                                         output_type=pytesseract.Output.DICT)
+        words = [{"left": data["left"][i], "top": data["top"][i], "width": data["width"][i], "height": data["height"][i],
+                  "text": data["text"][i], "block": data["block_num"][i], "par": data["par_num"][i], "line": data["line_num"][i]}
+                 for i in range(len(data["text"]))]
+        # OCR 은 두 단의 글을 한 줄로 합치기도 한다. 단을 나눠 묶어야 넓은 쪽으로 잘못 보지 않는다.
+        mid_px = pix.width / 2
+        for w in words:
+            w["block"] = (w["block"], 0 if w["left"] + w["width"] / 2 < mid_px else 1)
+        lines = words_to_lines(words, scale)
+        for line in lines:
+            line["size"] = SCAN_BODY_SIZE
+        dark = np.asarray(img.convert("L")) < INK_DARK
+        for col, y, ax in sorted(ink_anchors(dark, page.rect.width, scale)):
+            number += 1
+            # 같은 높이의 OCR 줄이 있으면 그 줄 앞의 번호 글자를 바로잡고, 없으면 번호 줄을 새로 넣는다
+            same = [l for l in lines if abs(l["y0"] - y) < 6 and abs(l["x0"] - ax) < 15]
+            if same:
+                line = same[0]
+                line["text"] = f"{number}. " + re.sub(r"^\S{0,4}\s*[.,。]?\s*", "", line["text"], count=1)
+                line["x0"], line["size"] = ax, ANCHOR_SIZE
+            else:
+                lines.append({"x0": ax, "y0": y, "x1": ax + 20, "y1": y + 13, "text": f"{number}.", "size": ANCHOR_SIZE})
+        pages.append({"index": index, "width": page.rect.width, "height": page.rect.height,
+                      "lines": lines, "hrules": ink_hrules(dark, scale)})
+    return pages

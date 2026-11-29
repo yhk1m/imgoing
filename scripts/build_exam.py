@@ -1,0 +1,135 @@
+# © 2026 김용현
+"""시험 한 회를 잘라 지리.json 과 그림을 만든다.
+
+  python scripts/build_exam.py 2026 전공A
+  python scripts/build_exam.py --all
+  python scripts/build_exam.py 2026 전공A --retext     글 칸도 새로 뽑은 것으로 덮어쓴다
+"""
+import argparse
+import json
+import os
+import sys
+
+import fitz
+
+sys.path.insert(0, os.path.dirname(__file__))
+from kice import store                                           # noqa: E402
+from kice.check import check_exam, contact_sheet                 # noqa: E402
+from kice.parse_text import parse_question                       # noqa: E402
+from kice.read_pages import read_text_pdf, read_scan_pdf         # noqa: E402
+from kice.render import render_question, save_jpeg               # noqa: E402
+from kice.split_questions import split_questions, lines_in, body_rect_of   # noqa: E402
+
+sys.stdout.reconfigure(encoding="utf-8")
+
+EXAM_CODE = {"1차": "p1", "2차": "p2", "전공A": "a", "전공B": "b"}
+IMAGE_DIR = "public/images/지리"
+CHECK_DIR = "build/check"
+
+
+def pdf_path(exam, index=0):
+    return f"kice_organized/{exam['year']}/지리/{exam['files'][index]}"
+
+
+def build_auto(exam):
+    """text, ocr 방식: 번호 닻으로 나눈다. (문항 목록, 쪽 목록) 을 돌려준다."""
+    if exam["mode"] == "ocr":
+        pages = read_scan_pdf(pdf_path(exam))
+        questions = split_questions(pages, anchor_tol=12.0)
+    else:
+        pages = read_text_pdf(pdf_path(exam))
+        questions = split_questions(pages)
+    for seq, fragments in (exam.get("overrides") or {}).items():
+        target = next(q for q in questions if q["seq"] == int(seq))
+        target["fragments"] = [_fragment(f, [pages]) for f in fragments]
+    return questions, [pages]
+
+
+def build_manual(exam):
+    """manual 방식: exams.json 에 적힌 영역을 그대로 쓴다."""
+    reader = read_scan_pdf if exam.get("scan") else read_text_pdf   # 2009, 2012 2차는 글자 층이 없다
+    page_sets = [reader(pdf_path(exam, i)) for i in range(len(exam["files"]))]
+    questions = []
+    for seq, q in enumerate(exam["questions"], 1):
+        questions.append({"seq": seq, "number": q["number"], "section": None, "score": q.get("score"),
+                          "fragments": [_fragment(f, page_sets) for f in q["fragments"]]})
+    return questions, page_sets
+
+
+def _fragment(spec, page_sets):
+    file_index = spec.get("file", 0)
+    page = page_sets[file_index][spec["page"]]
+    rect = tuple(spec["rect"]) if spec.get("rect") else body_rect_of(page)
+    return {"file": file_index, "page": spec["page"], "rect": rect}
+
+
+OCR_SCORE_FIX = {"15": "1.5", "25": "2.5", "1,5": "1.5", "2,5": "2.5"}
+
+
+def fix_ocr_score(score, exam):
+    """OCR 은 [2.5점] 을 [25점] 처럼 읽기도 한다. 1차 배점은 1.5, 2, 2.5 뿐이다."""
+    score = OCR_SCORE_FIX.get(score, score)
+    return score if score in ("1.5", "2", "2.5") else str(exam.get("default_score", 2))
+
+
+def build(exam, retext=False):
+    questions, page_sets = build_manual(exam) if exam["mode"] == "manual" else build_auto(exam)
+    docs = [fitz.open(pdf_path(exam, i)) for i in range(len(exam["files"]))]
+    os.makedirs(IMAGE_DIR, exist_ok=True)
+    os.makedirs(CHECK_DIR, exist_ok=True)
+
+    rows, images = [], []
+    for q in questions:
+        lines = []
+        for frag in q["fragments"]:
+            lines.extend(lines_in(page_sets[frag.get("file", 0)], [frag]))
+        parsed = parse_question(lines, exam["category"], q["section"], exam.get("default_score"))
+        if q.get("score"):
+            parsed["배점"] = str(q["score"])
+        if exam["mode"] == "ocr":
+            parsed["배점"] = fix_ocr_score(parsed["배점"], exam)
+        # 자동으로 못 읽은 배점은 exams.json 의 score_overrides 에 {"일련": "배점"} 으로 적는다
+        override = (exam.get("score_overrides") or {}).get(str(q["seq"]))
+        if override:
+            parsed["배점"] = str(override)
+        rows.append({"학년도": str(exam["year"]), "분류": exam["category"], "번호": str(q["number"]), "일련": q["seq"], **parsed})
+        images.append(render_question(docs, q["fragments"]))
+
+    code = EXAM_CODE[exam["category"]]
+    problems = check_exam(exam, rows, images)
+    contact_sheet(rows, images, f"{CHECK_DIR}/{exam['year']}_{code}.jpg")
+    label = f"{exam['year']} {exam['category']}"
+    if problems:
+        print(f"[실패] {label}: " + "; ".join(problems))
+        return False
+
+    for row, img in zip(rows, images):
+        save_jpeg(img, f"{IMAGE_DIR}/{exam['year']}_{code}_{row['일련']:02d}.jpg")
+    merged = store.merge_rows(store.load(), rows, retext=retext)
+    store.save(store.sort_and_number(merged))
+    print(f"[통과] {label}: {len(rows)}문항")
+    return True
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("year", nargs="?", type=int)
+    parser.add_argument("category", nargs="?")
+    parser.add_argument("--all", action="store_true")
+    parser.add_argument("--mode", help="--all 과 함께: text, ocr, manual 가운데 하나만")
+    parser.add_argument("--retext", action="store_true")
+    args = parser.parse_args()
+
+    exams = json.load(open("scripts/exams.json", encoding="utf-8"))
+    if args.all:
+        chosen = [e for e in exams if not args.mode or e["mode"] == args.mode]
+    else:
+        chosen = [e for e in exams if e["year"] == args.year and e["category"] == args.category]
+    if not chosen:
+        sys.exit("맞는 시험이 exams.json 에 없어요")
+    results = [build(e, args.retext) for e in chosen]
+    sys.exit(0 if all(results) else 1)
+
+
+if __name__ == "__main__":
+    main()

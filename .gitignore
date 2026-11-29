@@ -1,0 +1,23 @@
+node_modules
+dist
+.vite
+.vercel
+
+# 크롤링/변환 원본 (대용량)
+kice_images/
+kice_organized/
+kice_pdfs/
+
+# 관리자 비밀번호 메모 (절대 커밋하지 않음)
+.admin-password.txt
+
+# 데이터 만들기 중간 산출물
+build/
+
+# 쓰지 않는 글꼴 원본
+에이투지체-woff2-v1.001/
+public/fonts/에이투지체-*.woff2
+
+# 파이썬 임시 파일
+__pycache__/
+.pytest_cache/

@@ -1,0 +1,73 @@
+// © 2026 김용현
+// DataManager: JSON 데이터 받기와 조건 선택지
+import { CATEGORY_ORDER, TYPE_ORDER } from '../config.js';
+import { SUBJECT_NAMES, subAreasOf } from '../data/categories.js';
+
+const SUBJECTS = [
+  { id: '지리', label: '지리', group: '지리' }
+];
+
+function byOrder(order) {
+  const rank = v => { const i = order.indexOf(v); return i === -1 ? order.length : i; };
+  return (a, b) => rank(a) - rank(b) || String(a).localeCompare(String(b), 'ko');
+}
+
+export class DataManager {
+  constructor() {
+    this.cache = {};
+    this.currentSubject = null;
+  }
+
+  getSubjects() {
+    return SUBJECTS;
+  }
+
+  async loadSubject(subjectId) {
+    if (this.cache[subjectId]) {
+      this.currentSubject = subjectId;
+      return this.cache[subjectId];
+    }
+    const url = `${import.meta.env.BASE_URL}data/${encodeURIComponent(subjectId)}.json`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`데이터 로드 실패: ${subjectId}`);
+    const data = await res.json();
+    this.cache[subjectId] = data;
+    this.currentSubject = subjectId;
+    return data;
+  }
+
+  /** 문항이 1개 이상 있는 과목 목록 (모의고사 만들기에서 쓴다) */
+  async getSubjectsWithData() {
+    const result = [];
+    for (const subj of SUBJECTS) {
+      try {
+        const data = await this.loadSubject(subj.id);
+        if (data && data.length > 0) result.push(subj.id);
+      } catch {
+        // 데이터 없는 과목은 무시
+      }
+    }
+    return result;
+  }
+
+  getFilterOptions(data) {
+    const uniq = field => [...new Set(data.map(d => d[field]).filter(Boolean))];
+    return {
+      학년도: uniq('학년도').sort((a, b) => b - a),
+      분류: uniq('분류').sort(byOrder(CATEGORY_ORDER)),
+      유형: uniq('유형').sort(byOrder(TYPE_ORDER)),
+      과목: uniq('과목').sort(byOrder(SUBJECT_NAMES)),
+      세부과목: uniq('세부과목').sort(byOrder(subAreasOf('')))
+    };
+  }
+
+  /** 고른 과목에 딸린 세부과목만 (데이터에 실제로 있는 것) */
+  getSubAreaOptions(data, subjectName) {
+    const rows = subjectName ? data.filter(d => d.과목 === subjectName) : data;
+    return [...new Set(rows.map(d => d.세부과목).filter(Boolean))].sort(byOrder(subAreasOf(subjectName)));
+  }
+
+  getStats(data) {
+    return { 총문제수: data.length };
+  }
+}

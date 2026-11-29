@@ -1,0 +1,30 @@
+// © 2026 김용현
+// 이름, 주소처럼 나중에 바뀔 수 있는 값을 한곳에 모은다.
+// 프로그램 이름을 바꿀 때는 이 파일, index.html 의 <title>, public/CNAME, public/favicon.svg 만 고친다.
+// 2026-11-30 복도로드에서 IMGOing (임고잉)으로 바꿈.
+
+export const SITE = {
+  name: 'IMGOing (임고잉)',
+  short: 'IMGOing',        // 파일 이름처럼 괄호를 피해야 하는 곳
+  sub: '임용시험 기출문제',
+  maker: '양정고등학교 지리교사 김용현',
+  email: 'bgnlkim@gmail.com'
+};
+
+/** 오류 제보 단추가 여는 주소. 카페에 오류 제보 게시판을 만들면 그 게시판 주소로 바꾼다. */
+export const REPORT_URL = 'https://cafe.naver.com/panoramageoedu';
+
+/** 예시답안, 방문자 수, 관리자 확인을 맡는 Apps Script 주소. 계획 3에서 채운다. 비어 있으면 그 기능은 조용히 꺼진다. */
+export const API_URL = 'https://script.google.com/macros/s/AKfycbzWWtSoxj4GDc0-CJxiQTx3q43ztYT9EB0q7Dk3XQ22jCExeZr3l-vkNKTcH_ST9pRC/exec';
+
+/** 과목 → 그림 폴더 이름 (public/images/{폴더}) */
+export const SUBJECT_DIR = { '지리': '지리' };
+
+/** 분류 → 그림 파일 이름에 쓰는 시험 코드 */
+export const EXAM_CODE = { '1차': 'p1', '2차': 'p2', '전공A': 'a', '전공B': 'b' };
+
+/** 분류를 늘어놓는 순서 */
+export const CATEGORY_ORDER = ['전공A', '전공B', '1차', '2차'];
+
+/** 유형을 늘어놓는 순서 */
+export const TYPE_ORDER = ['기입형', '서술형', '논술형', '객관식'];
