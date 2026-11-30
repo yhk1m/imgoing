@@ -138,8 +138,10 @@ function createForm(key, adminMode, answerStore) {
   form.append(nameLabel, contentLabel, notice, submit, status);
   wrap.appendChild(form);
 
+  openBtn.setAttribute('aria-expanded', 'false');
   openBtn.addEventListener('click', () => {
     form.hidden = !form.hidden;
+    openBtn.setAttribute('aria-expanded', String(!form.hidden));
     if (!form.hidden) textarea.focus();
   });
 

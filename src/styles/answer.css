@@ -46,6 +46,8 @@
 .answer-content { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
 .answer-form-wrap { margin-top: var(--sp-4); }
 .answer-form { display: grid; gap: var(--sp-3); margin-top: var(--sp-3); }
+/* display: grid 가 hidden 을 덮지 않게 */
+.answer-form[hidden] { display: none; }
 .answer-field { display: grid; gap: var(--sp-1); }
 .answer-field-label { color: var(--text-muted); font-size: var(--fs-small); }
 .answer-field input, .answer-field textarea { width: 100%; font: inherit; }
