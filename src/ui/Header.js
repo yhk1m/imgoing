@@ -26,6 +26,7 @@ export function renderHeader(subjectMenuButton = '') {
 export function renderFooter() {
   return `
     <footer class="site-footer">
+      <a href="https://www.kice.re.kr/boardCnts/list.do?boardID=1500212&amp;searchStr=&amp;m=030306&amp;s=kice" target="_blank" rel="noopener">출처 : 한국교육과정평가원</a>
       <span>ⓒ 2026. ${SITE.maker}</span>
       <a href="mailto:${SITE.email}">${SITE.email}</a>
       <a href="${REPORT_URL}" target="_blank" rel="noopener">오류 제보</a>
