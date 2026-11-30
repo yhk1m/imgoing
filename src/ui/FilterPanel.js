@@ -107,7 +107,7 @@ export function getBaseYear() {
 export function updateRecencyHelp() {
   const y = getBaseYear();
   const help = document.getElementById('recencyHelp');
-  help.textContent = y ? `${y - 3}~${y - 1}학년도에 답으로 나온 개념은 다음 시험의 답으로 나오지 않아요.` : '';
+  help.textContent = y ? `${y - 3}~${y - 1}학년도에 답으로 나온 개념은 다음 시험의 답으로 나오지 않을 가능성이 높아요.` : '';
 }
 
 export function getFilterValues() {

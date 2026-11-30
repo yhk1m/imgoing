@@ -39,7 +39,7 @@ export function createAnswerPanel(item, answerStore, adminMode, rec) {
   // 3개년 표시
   if (rec && rec.state !== 'none') {
     const text = rec.state === 'recent'
-      ? '최근 3개년 문항이에요. 이 문항의 답 개념은 이번 시험에 답으로 나오지 않아요.'
+      ? '최근 3개년 문항이에요. 이 문항의 답 개념은 이번 시험에 답으로 나오지 않을 가능성이 높아요.'
       : `최근 답으로 나온 개념이 있어요: ${rec.overlaps.map(o => `${o.concept} (${o.years.join(', ')}학년도)`).join(', ')}`;
     panel.appendChild(el('p', 'answer-note answer-recency', text));
   }
