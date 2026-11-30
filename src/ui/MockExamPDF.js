@@ -49,6 +49,8 @@ const COL_W = (PAGE_W - MARGIN * 2 - COL_GAP) / 2; // ~87.5mm
 const HEADER_H = 12;
 const USABLE_H = PAGE_H - MARGIN * 2 - HEADER_H;
 const ITEM_GAP = 3.5;
+const KICE_SOURCE_TEXT = '출처 : 한국교육과정평가원';
+const KICE_SOURCE_URL = 'https://www.kice.re.kr/boardCnts/list.do?boardID=1500212&searchStr=&m=030306&s=kice';
 const SITE_URL_TEXT = 'https://IMGOing.bgnl.kr'; // 문항 사이 간격
 const COL = { w: COL_W, h: USABLE_H };
 
@@ -435,6 +437,10 @@ function drawPageHeader(doc, pageNum) {
   doc.setTextColor(110, 110, 115);
   doc.text(`- ${pageNum} -`, PAGE_W / 2, PAGE_H - MARGIN + 5, { align: 'center' });
 
+  // 왼쪽 아래: 출처 (평가원 기출 게시판 링크)
+  doc.setFontSize(8);
+  doc.textWithLink(KICE_SOURCE_TEXT, MARGIN, PAGE_H - MARGIN + 5, { url: KICE_SOURCE_URL });
+
   // Header line
   doc.setDrawColor(229, 229, 229);
   doc.setLineWidth(0.3);
@@ -487,4 +493,11 @@ function drawSourcePage(doc, questions) {
     }
     drawRow([`${i + 1}`, `${q.학년도}학년도 ${q.분류} ${q.번호}번`, String(q.배점 ?? '')], false, false);
   });
+
+  // 표 아래: 출처 (평가원 기출 게시판 링크)
+  if (y + 10 > PAGE_H - MARGIN) { doc.addPage(); y = MARGIN; }
+  doc.setFont('NanumGothic', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(110, 110, 115);
+  doc.textWithLink(KICE_SOURCE_TEXT, left, y + 8, { url: KICE_SOURCE_URL });
 }
