@@ -1,11 +1,13 @@
 import { renderHeader, renderFooter } from './Header.js';
 import { renderSubjectNav, renderSubjectMenuButton, renderSubjectSheet, bindSubjectNav, setActiveSubject } from './SubjectNav.js';
-import { renderFilterPanel, populateFilterOptions, bindFilterEvents, getFilterValues, resetFilterValues, updateSubAreaOptions, populateBaseYear, getBaseYear } from './FilterPanel.js';
+import { renderFilterPanel, populateFilterOptions, bindFilterEvents, getFilterValues, resetFilterValues, updateSubAreaOptions, populateBaseYear, getBaseYear, updateFavoriteCount } from './FilterPanel.js';
+import { FavoriteStore } from '../core/FavoriteStore.js';
+import { syncFavoriteButtons } from './favoriteButton.js';
 import { defaultBaseYear, computeRecency, keysToExclude } from '../core/RecencyManager.js';
 import { CONCEPT_ALIASES } from '../data/conceptAliases.js';
 import { renderStatsBar, updateStats, updateResultCount } from './StatsBar.js';
 import { renderTableShell, renderTableRows, showLoading, bindTableEvents, updateSortIndicators, COLUMN_COUNT } from './DataTable.js';
-import { renderModal, bindModalEvents, showImage, setNavList, setAnswerContext, setRecencyLookup } from './ImageModal.js';
+import { renderModal, bindModalEvents, showImage, setNavList, setAnswerContext, setRecencyLookup, setFavoriteContext } from './ImageModal.js';
 import { AnswerStore } from '../core/AnswerStore.js';
 import { apiGet } from '../core/api.js';
 import { renderMockExamModal, bindMockExamEvents, openMockExam } from './MockExamModal.js';
@@ -36,6 +38,31 @@ export class App {
     this.adminMode = false;
     this.answerStore = new AnswerStore(() => apiGet({ action: 'answers' }));
     this.recency = new Map();
+    this.favoriteStore = new FavoriteStore('imgoing_favorites');
+    // 즐겨찾기 키는 과목까지 붙여 다른 과목 문항과 섞이지 않게 한다
+    this.favorites = {
+      keyOf: item => `${this.currentSubject}|${questionKey(item)}`,
+      has: item => this.favoriteStore.has(this.favorites.keyOf(item)),
+      toggle: key => this.favoriteStore.toggle(key)
+    };
+  }
+
+  /** 지금 과목의 즐겨찾기 문항 키(questionKey) */
+  _favoriteQuestionKeys() {
+    const prefix = `${this.currentSubject}|`;
+    return new Set([...this.favoriteStore.keys].filter(k => k.startsWith(prefix)).map(k => k.slice(prefix.length)));
+  }
+
+  _onFavoriteChange(key, on) {
+    syncFavoriteButtons(key, on);
+    updateFavoriteCount(this._favoriteQuestionKeys().size);
+    // 즐겨찾기만 보는 중에 표에서 별을 끄면 목록에서도 뺀다 (문제 창에서 끈 것은 창을 닫은 뒤 다음 조건 바꿀 때)
+    if (!on && getFilterValues().즐겨찾기만 && document.getElementById('imageModal').style.display !== 'block') {
+      const page = this.pagination.currentPage;
+      this.applyFilters();
+      this.pagination.currentPage = Math.min(page, this.pagination.totalPages);
+      this.renderData();
+    }
   }
 
   _updateRecency() {
@@ -48,6 +75,8 @@ export class App {
     this.bindEvents();
     setAnswerContext(this.answerStore, this.adminMode);
     setRecencyLookup(item => this.recency.get(questionKey(item)));
+    setFavoriteContext(this.favorites);
+    this.favoriteStore.onChange((key, on) => this._onFavoriteChange(key, on));
     this.answerStore.load().then(() => this.renderData());
     await this.loadSubject(this.currentSubject);
     trackVisit();
@@ -133,7 +162,8 @@ export class App {
         showImage(this.currentSubject, ref.year, ref.cat, ref.seq);
       },
       onEditField: this.adminMode ? (ref, field) => this._handleEditField(ref, field) : null,
-      onResetField: this.adminMode ? (ref, field) => this._handleResetField(ref, field) : null
+      onResetField: this.adminMode ? (ref, field) => this._handleResetField(ref, field) : null,
+      onToggleFavorite: key => this.favoriteStore.toggle(key)
     });
   }
 
@@ -249,6 +279,7 @@ export class App {
   applyFilters() {
     const filters = getFilterValues();
     if (filters.최근제외) filters.excludeKeys = keysToExclude(this.recency);
+    if (filters.즐겨찾기만) filters.onlyKeys = this._favoriteQuestionKeys();
     this.filteredData = this.fm.applyFilters(this.allData, filters);
     this.pagination.reset(this.filteredData.length);
     this.renderData();
@@ -274,7 +305,8 @@ export class App {
     const sorted = this.fm.applySorting(this.filteredData);
     const pageData = this.pagination.getPageData(sorted);
 
-    renderTableRows(pageData, this.currentSubject, this.adminMode, this.editStore, this.answerStore, this.recency);
+    renderTableRows(pageData, this.currentSubject, this.adminMode, this.editStore, this.answerStore, this.recency, this.favorites);
+    updateFavoriteCount(this._favoriteQuestionKeys().size);
     updateResultCount(this.filteredData.length);
 
     if (this.adminMode) {

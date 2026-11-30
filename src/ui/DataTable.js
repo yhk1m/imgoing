@@ -3,6 +3,7 @@ import { keyOf, questionKey } from '../core/questionKey.js';
 import { conceptsOf } from '../core/concepts.js';
 import { icon } from './icons.js';
 import { recencyBadgeHtml } from './recencyBadge.js';
+import { favoriteButtonHtml } from './favoriteButton.js';
 
 // 학년도, 분류, 번호, 유형, 배점, 과목, 세부과목, 발문, 문항 내용, 작성 방법, 정답 개념, 문제
 export const COLUMN_COUNT = 13;
@@ -39,7 +40,7 @@ export function renderTableShell() {
   `;
 }
 
-export function renderTableRows(data, currentSubject, devMode, editStore, answerStore, recency) {
+export function renderTableRows(data, currentSubject, devMode, editStore, answerStore, recency, favorites) {
   const tbody = document.getElementById('tableBody');
 
   if (data.length === 0) {
@@ -104,7 +105,7 @@ export function renderTableRows(data, currentSubject, devMode, editStore, answer
         ${longCell('작성방법')}
         <td class="concept-cell${unverified}${editedClass('정답개념')}" data-edit-key="${editKey}_정답개념" ${item.개념검수 ? '' : 'title="아직 검수하지 않은 정답 개념이에요"'}>${conceptChips}${editBtn('정답개념')}${resetBtn('정답개념')}</td>
         <td class="recency-cell">${recencyBadge}</td>
-        <td><button class="btn-view" ${rowAttrs} aria-label="${safeYear} ${safeCat} ${safeNum}번 문제 보기">${icon.image()}보기</button>${answerBadge}</td>
+        <td class="view-cell">${favorites ? favoriteButtonHtml(favorites.keyOf(item), favorites.has(item)) : ''}<button class="btn-view" ${rowAttrs} aria-label="${safeYear} ${safeCat} ${safeNum}번 문제 보기">${icon.image()}보기</button>${answerBadge}</td>
       </tr>
     `;
   }).join('');
@@ -133,7 +134,7 @@ function refOf(el) {
   return { year: el.dataset.year, cat: el.dataset.cat, seq: el.dataset.seq };
 }
 
-export function bindTableEvents({ onSort, onViewQuestion, onEditField, onResetField }) {
+export function bindTableEvents({ onSort, onViewQuestion, onEditField, onResetField, onToggleFavorite }) {
   document.querySelector('#dataTable thead').addEventListener('click', e => {
     const th = e.target.closest('th.sortable');
     if (th) onSort(th.dataset.sort);
@@ -148,6 +149,9 @@ export function bindTableEvents({ onSort, onViewQuestion, onEditField, onResetFi
       const editBtn = e.target.closest('.btn-edit-field');
       if (editBtn) { onEditField(refOf(editBtn), editBtn.dataset.field); return; }
     }
+
+    const favBtn = e.target.closest('.btn-fav');
+    if (favBtn) { if (onToggleFavorite) onToggleFavorite(favBtn.dataset.favKey); return; }
 
     const btn = e.target.closest('.btn-view');
     if (btn) { onViewQuestion(refOf(btn)); return; }

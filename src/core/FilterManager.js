@@ -12,6 +12,7 @@ export class FilterManager {
   /**
    * filters: { 학년도, 분류, 유형, 과목, 세부과목, 키워드, excludeKeys }
    * excludeKeys 는 목록에서 뺄 문항 키의 Set (3개년 표시에서 쓴다. 없으면 무시)
+   * onlyKeys 는 이 키만 남기는 Set (즐겨찾기만 보기. 없으면 무시)
    */
   applyFilters(data, filters) {
     const kw = (filters.키워드 || '').toLowerCase().trim();
@@ -22,6 +23,7 @@ export class FilterManager {
       if (filters.과목 && item.과목 !== filters.과목) return false;
       if (filters.세부과목 && item.세부과목 !== filters.세부과목) return false;
       if (filters.excludeKeys && filters.excludeKeys.has(questionKey(item))) return false;
+      if (filters.onlyKeys && !filters.onlyKeys.has(questionKey(item))) return false;
 
       if (kw) {
         const hay = [item.발문, item.문항내용, item.작성방법, conceptsOf(item.정답개념).join(' ')]

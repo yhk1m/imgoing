@@ -2,6 +2,7 @@ import { imageFileName } from '../core/questionKey.js';
 import { SUBJECT_DIR } from '../config.js';
 import { icon } from './icons.js';
 import { createAnswerPanel } from './AnswerPanel.js';
+import { favoriteButtonHtml } from './favoriteButton.js';
 
 // 탐색 상태
 let _navSubject = '';
@@ -13,6 +14,11 @@ let _answerStore = null;
 let _adminMode = false;
 let _panel = null;
 let _recencyOf = () => null;
+let _favorites = null; // { keyOf(item), has(item), toggle(key) }
+
+export function setFavoriteContext(fav) {
+  _favorites = fav;
+}
 
 export function setRecencyLookup(fn) {
   _recencyOf = fn;
@@ -32,7 +38,13 @@ function disposePanel() {
 function appendInfoAndPanel(body, labelText, item) {
   const info = document.createElement('div');
   info.className = 'modal-info';
-  info.textContent = labelText;
+  const text = document.createElement('span');
+  text.textContent = labelText;
+  info.appendChild(text);
+  if (item && _favorites) {
+    info.insertAdjacentHTML('afterbegin', favoriteButtonHtml(_favorites.keyOf(item), _favorites.has(item), 'btn-fav-modal'));
+    info.querySelector('.btn-fav').addEventListener('click', e => _favorites.toggle(e.currentTarget.dataset.favKey));
+  }
   body.appendChild(info);
   if (item && _answerStore) {
     _panel = createAnswerPanel(item, _answerStore, _adminMode, _recencyOf(item));

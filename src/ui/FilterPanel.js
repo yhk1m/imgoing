@@ -1,5 +1,6 @@
 // © 2026 김용현
 import { icon } from './icons.js';
+import { FAVORITE_NOTE } from './favoriteButton.js';
 
 const SELECT_IDS = ['filterYear', 'filterCategory', 'filterType', 'filterSubject', 'filterSubArea'];
 
@@ -48,6 +49,13 @@ export function renderFilterPanel() {
           </label>
           <span class="filter-help" id="recencyHelp"></span>
         </div>
+        <div class="filter-group filter-group-wide filter-group-check">
+          <label class="filter-check" for="favoriteOnly">
+            <input type="checkbox" id="favoriteOnly">
+            <span>즐겨찾기만 보기 (<span class="num" id="favoriteCount">0</span>문항)</span>
+          </label>
+          <span class="filter-help">${FAVORITE_NOTE}</span>
+        </div>
         <div class="filter-group filter-group-action">
           <button type="button" class="btn btn-ghost" id="btnResetFilter">${icon.reset()}조건 지우기</button>
         </div>
@@ -93,7 +101,7 @@ export function getBaseYear() {
 export function updateRecencyHelp() {
   const y = getBaseYear();
   const help = document.getElementById('recencyHelp');
-  help.textContent = y ? `${y - 3}~${y - 1}학년도에 답으로 나온 개념은 답으로 다시 나오지 않아요.` : '';
+  help.textContent = y ? `${y - 3}~${y - 1}학년도에 답으로 나온 개념은 다음 시험의 답으로 나오지 않아요.` : '';
 }
 
 export function getFilterValues() {
@@ -104,7 +112,8 @@ export function getFilterValues() {
     과목: document.getElementById('filterSubject').value,
     세부과목: document.getElementById('filterSubArea').value,
     키워드: document.getElementById('searchKeyword').value,
-    최근제외: document.getElementById('recencyExclude').checked
+    최근제외: document.getElementById('recencyExclude').checked,
+    즐겨찾기만: document.getElementById('favoriteOnly').checked
   };
 }
 
@@ -112,6 +121,7 @@ export function resetFilterValues() {
   SELECT_IDS.forEach(id => { document.getElementById(id).value = ''; });
   document.getElementById('searchKeyword').value = '';
   document.getElementById('recencyExclude').checked = false;
+  document.getElementById('favoriteOnly').checked = false;
   updateFilterCount();
 }
 
@@ -140,6 +150,7 @@ export function bindFilterEvents({ onApply: apply, onReset: reset, onSubjectChan
   });
 
   document.getElementById('recencyExclude').addEventListener('change', onApply);
+  document.getElementById('favoriteOnly').addEventListener('change', onApply);
   document.getElementById('recencyBaseYear').addEventListener('change', () => {
     updateRecencyHelp();
     if (onBaseYearChange) onBaseYearChange();
@@ -164,9 +175,16 @@ export function bindFilterEvents({ onApply: apply, onReset: reset, onSubjectChan
 /** 고른 조건 수 (검색어 제외) */
 export function updateFilterCount() {
   const n = SELECT_IDS.filter(id => document.getElementById(id)?.value).length
-    + (document.getElementById('recencyExclude')?.checked ? 1 : 0);
+    + (document.getElementById('recencyExclude')?.checked ? 1 : 0)
+    + (document.getElementById('favoriteOnly')?.checked ? 1 : 0);
   const el = document.getElementById('filterCount');
   if (!el) return;
   el.hidden = n === 0;
   el.textContent = `${n}개`;
+}
+
+/** 「즐겨찾기만 보기」 옆 문항 수 */
+export function updateFavoriteCount(n) {
+  const el = document.getElementById('favoriteCount');
+  if (el) el.textContent = String(n);
 }

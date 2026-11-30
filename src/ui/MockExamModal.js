@@ -274,7 +274,7 @@ function renderFilterBar() {
 
 function recencyCheck() {
   if (!recencyBase) return '';
-  return `<label class="me-recency-check" title="${recencyBase - 3}~${recencyBase - 1}학년도에 답으로 나온 개념은 답으로 다시 나오지 않아요">
+  return `<label class="me-recency-check" title="${recencyBase - 3}~${recencyBase - 1}학년도에 답으로 나온 개념은 다음 시험의 답으로 나오지 않아요">
     <input type="checkbox" id="meExcludeRecent" ${excludeRecent ? 'checked' : ''}>
     <span>최근 3개년 답 개념 빼기</span>
   </label>`;

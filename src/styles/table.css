@@ -34,7 +34,7 @@
 }
 
 /* 발문, 문항 내용, 작성 방법(8~10칸)은 너비를 정하지 않아 남는 자리를 나눠 쓴다. 이보다 좁은 화면에서만 가로로 밀린다. */
-table#dataTable { min-width: 1180px; }
+table#dataTable { min-width: 1216px; }
 
 #dataTable thead th {
   height: 36px;
@@ -81,7 +81,7 @@ th.desc .th-sort .icon path { d: path("m7 15 5 5 5-5"); }
 #dataTable thead th:nth-child(7), #dataTable tbody td:nth-child(7) { width: 96px; }
 #dataTable thead th:nth-child(11), #dataTable tbody td:nth-child(11) { width: 150px; }
 #dataTable thead th:nth-child(12), #dataTable tbody td:nth-child(12) { width: 96px; text-align: center; }
-#dataTable thead th:nth-child(13), #dataTable tbody td:nth-child(13) { width: 80px; text-align: center; }
+#dataTable thead th:nth-child(13), #dataTable tbody td:nth-child(13) { width: 116px; text-align: center; }
 
 #dataTable thead th:nth-child(n+6) { text-align: left; }
 #dataTable thead th:nth-child(n+12) { text-align: center; }
@@ -200,8 +200,13 @@ th.desc .th-sort .icon path { d: path("m7 15 5 5 5-5"); }
   #dataTable tbody tr.q-row td:nth-child(8) { color: var(--text-strong); word-break: keep-all; overflow-wrap: break-word; }
   /* 문항 내용, 작성 방법, 문제 단추는 카드에서 뺀다 (카드를 누르면 문제가 열린다) */
   #dataTable tbody tr.q-row td:nth-child(9),
-  #dataTable tbody tr.q-row td:nth-child(10),
-  #dataTable tbody tr.q-row td:nth-child(13) { display: none; }
+  #dataTable tbody tr.q-row td:nth-child(10) { display: none; }
+  /* 문제 칸은 별만 남겨 카드 오른쪽 위 구석에 둔다 */
+  #dataTable tbody tr.q-row { position: relative; padding-right: calc(var(--sp-4) + var(--btn-h-s)); }
+  #dataTable tbody tr.q-row td.view-cell { position: absolute; top: calc(var(--sp-3) - 6px); right: var(--sp-2); }
+  #dataTable tbody tr.q-row td.view-cell .btn-fav { margin: 0; }
+  #dataTable tbody tr.q-row td.view-cell .btn-view,
+  #dataTable tbody tr.q-row td.view-cell .answer-count { display: none; }
   #dataTable tbody tr.q-row td.recency-cell:empty { display: none; }
   #dataTable tbody tr.q-row td.concept-cell:empty { display: none; }
   .concept-cell { min-width: 0; }
