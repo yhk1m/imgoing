@@ -38,7 +38,7 @@ let SUBJECTS = [];
 const checked = new Set(); // ALL 의 _idx. 넣은 순서가 곧 PDF 순서다 (Set 은 넣은 순서를 지킨다)
 let sourceMode = 'end';     // 출처: 'end' 문제지 끝 표, 'each' 문항마다
 
-// 3개년 표시: 본 화면의 「준비하는 시험」 기준. 그 과목 문항에만 붙인다(문항 키에 과목이 없어서).
+// 3개년 표시: config 의 EXAM_YEAR(다음 시험) 기준. 그 과목 문항에만 붙인다(문항 키에 과목이 없어서).
 let recencyMap = new Map();
 let recencySubject = '';
 let recencyBase = null;

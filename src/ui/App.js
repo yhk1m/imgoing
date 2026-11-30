@@ -1,9 +1,9 @@
 import { renderHeader, renderFooter } from './Header.js';
 import { renderSubjectNav, renderSubjectMenuButton, renderSubjectSheet, bindSubjectNav, setActiveSubject } from './SubjectNav.js';
-import { renderFilterPanel, populateFilterOptions, bindFilterEvents, getFilterValues, resetFilterValues, updateSubAreaOptions, populateBaseYear, getBaseYear, updateFavoriteCount } from './FilterPanel.js';
+import { renderFilterPanel, populateFilterOptions, bindFilterEvents, getFilterValues, resetFilterValues, updateSubAreaOptions, getBaseYear, updateFavoriteCount } from './FilterPanel.js';
 import { FavoriteStore } from '../core/FavoriteStore.js';
 import { syncFavoriteButtons } from './favoriteButton.js';
-import { defaultBaseYear, computeRecency, keysToExclude } from '../core/RecencyManager.js';
+import { computeRecency, keysToExclude } from '../core/RecencyManager.js';
 import { CONCEPT_ALIASES } from '../data/conceptAliases.js';
 import { renderStatsBar, updateStats, updateResultCount } from './StatsBar.js';
 import { renderTableShell, renderTableRows, showLoading, bindTableEvents, updateSortIndicators, COLUMN_COUNT } from './DataTable.js';
@@ -130,7 +130,6 @@ export class App {
     bindFilterEvents({
       onApply: () => this.applyFilters(),
       onReset: () => this.resetFilters(),
-      onBaseYearChange: () => this._updateRecency(),
       onSubjectChange: () => {
         const subjectName = document.getElementById('filterSubject').value;
         updateSubAreaOptions(this.dm.getSubAreaOptions(this.allData, subjectName));
@@ -264,8 +263,6 @@ export class App {
       this.allData = await this.dm.loadSubject(subject);
       this.filteredData = this.allData;
       populateFilterOptions(this.dm.getFilterOptions(this.allData));
-      const years = this.allData.map(d => Number(d.학년도));
-      populateBaseYear(defaultBaseYear(this.allData), Math.min(...years));
       this._updateRecency();
       updateStats(this.dm.getStats(this.allData));
       this.pagination.reset(this.filteredData.length);

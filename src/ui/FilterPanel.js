@@ -1,5 +1,6 @@
 // © 2026 김용현
 import { icon } from './icons.js';
+import { EXAM_YEAR } from '../config.js';
 import { FAVORITE_NOTE } from './favoriteButton.js';
 
 const SELECT_IDS = ['filterYear', 'filterCategory', 'filterType', 'filterSubject', 'filterSubArea'];
@@ -37,10 +38,6 @@ export function renderFilterPanel() {
         <div class="filter-group">
           <label for="filterSubArea">세부과목</label>
           <select id="filterSubArea"><option value="">전체</option></select>
-        </div>
-        <div class="filter-group">
-          <label for="recencyBaseYear">준비하는 시험</label>
-          <select id="recencyBaseYear"></select>
         </div>
         <div class="filter-group filter-group-wide filter-group-check">
           <div class="filter-check-row">
@@ -90,18 +87,9 @@ export function updateSubAreaOptions(values) {
   document.getElementById('filterSubArea').value = '';
 }
 
-/** 준비하는 시험(기준 학년도) 선택지를 채운다. 데이터의 학년도 범위에서 고를 수 있다. */
-export function populateBaseYear(defaultYear, minYear) {
-  const sel = document.getElementById('recencyBaseYear');
-  sel.textContent = '';
-  if (!defaultYear) return;
-  for (let y = defaultYear; y >= minYear + 3; y--) sel.add(new Option(`${y}학년도`, String(y)));
-  sel.value = String(defaultYear);
-  updateRecencyHelp();
-}
-
+/** 3개년 표시 기준 학년도 (다음 시험). config 의 EXAM_YEAR 로 고정한다. */
 export function getBaseYear() {
-  return Number(document.getElementById('recencyBaseYear').value) || null;
+  return EXAM_YEAR;
 }
 
 export function updateRecencyHelp() {
@@ -158,7 +146,7 @@ function bindInfoButtons() {
   });
 }
 
-export function bindFilterEvents({ onApply: apply, onReset: reset, onSubjectChange, onBaseYearChange }) {
+export function bindFilterEvents({ onApply: apply, onReset: reset, onSubjectChange }) {
   const onApply = () => { apply(); updateFilterCount(); };
   const onReset = () => { reset(); updateFilterCount(); };
   bindInfoButtons();
@@ -185,11 +173,7 @@ export function bindFilterEvents({ onApply: apply, onReset: reset, onSubjectChan
 
   document.getElementById('recencyExclude').addEventListener('change', onApply);
   document.getElementById('favoriteOnly').addEventListener('change', onApply);
-  document.getElementById('recencyBaseYear').addEventListener('change', () => {
-    updateRecencyHelp();
-    if (onBaseYearChange) onBaseYearChange();
-    onApply();
-  });
+  updateRecencyHelp();
 
   const keyword = document.getElementById('searchKeyword');
   let keywordTimer = null;

@@ -121,7 +121,7 @@
   .filter-group.filter-group-action { order: 2; padding-top: 0; }
 }
 
-/* 3개년 기출: 준비하는 시험, 빼기 선택 */
+/* 3개년 답 개념 빼기, 즐겨찾기만 보기 */
 /* 체크 칸은 옆 선택 상자와 같은 높이에서 시작한다 (안내 글 길이가 달라도 줄이 맞게) */
 .filter-group-check { align-self: start; padding-top: var(--filter-label-h, 21px); }
 .filter-check {

@@ -12,6 +12,10 @@ export const SITE = {
 };
 
 /** 오류 제보 단추가 여는 주소. 카페에 오류 제보 게시판을 만들면 그 게시판 주소로 바꾼다. */
+// 3개년 표시 기준: 다음에 볼 임용시험 학년도. 해마다 시험이 끝나면 1 올린다.
+// 2028 이면 2025~2027학년도 답 개념이 「최근 3개년」이다.
+export const EXAM_YEAR = 2028;
+
 export const REPORT_URL = 'https://cafe.naver.com/panoramageoedu';
 
 /** 예시답안, 방문자 수, 관리자 확인을 맡는 Apps Script 주소. 계획 3에서 채운다. 비어 있으면 그 기능은 조용히 꺼진다. */
