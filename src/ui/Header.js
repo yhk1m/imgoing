@@ -26,7 +26,7 @@ export function renderHeader(subjectMenuButton = '') {
 export function renderFooter() {
   return `
     <footer class="site-footer">
-      <span>만든 사람 ${SITE.maker}</span>
+      <span>(C) ${SITE.maker}</span>
       <a href="mailto:${SITE.email}">${SITE.email}</a>
       <a href="${REPORT_URL}" target="_blank" rel="noopener">오류 제보</a>
     </footer>
