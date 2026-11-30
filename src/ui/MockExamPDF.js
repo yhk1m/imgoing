@@ -48,8 +48,23 @@ const COL_GAP = 5;
 const COL_W = (PAGE_W - MARGIN * 2 - COL_GAP) / 2; // ~87.5mm
 const HEADER_H = 12;
 const USABLE_H = PAGE_H - MARGIN * 2 - HEADER_H;
-const ITEM_GAP = 3.5; // 문항 사이 간격
+const ITEM_GAP = 3.5;
+const SITE_URL_TEXT = 'https://IMGOing.bgnl.kr'; // 문항 사이 간격
 const COL = { w: COL_W, h: USABLE_H };
+
+// 쪽 머리의 사이트 QR (public/qr-imgoing.png, https://imgoing.bgnl.kr). 못 받으면 주소만 적는다.
+let _qrData = null;
+
+async function loadQr() {
+  if (_qrData) return _qrData;
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}qr-imgoing.png`);
+    if (!res.ok) return null;
+    return `data:image/png;base64,${arrayBufferToBase64(await res.arrayBuffer())}`;
+  } catch {
+    return null;
+  }
+}
 
 /** timestamp for filenames: YYYYMMDD_HHmm */
 function fileTimestamp() {
@@ -73,6 +88,7 @@ function subjectLabel(questions) {
 export async function generateMockExamPDF(questions, onProgress, options = {}) {
   const sourceMode = options.sourceMode === 'each' ? 'each' : 'end';
   const fontData = await loadFontData();
+  _qrData = await loadQr();
 
   const imageDataList = await processQuestionImages(questions, onProgress);
 
@@ -403,10 +419,17 @@ function generateQuestionPDF(imageDataList, questions, fileName, fontData, sourc
  * Draw page header
  */
 function drawPageHeader(doc, pageNum) {
+  // 왼쪽 위: 사이트 QR 과 주소
+  const qrSize = 9;
+  let textX = MARGIN;
+  if (_qrData) {
+    doc.addImage(_qrData, 'PNG', MARGIN, MARGIN - 0.5, qrSize, qrSize);
+    textX = MARGIN + qrSize + 2.5;
+  }
   doc.setFont('NanumGothic', 'bold');
-  doc.setFontSize(11);
+  doc.setFontSize(10);
   doc.setTextColor(30, 30, 31);
-  doc.text(`${SITE.name} 모의고사 문제지`, MARGIN, MARGIN + 6);
+  doc.text(SITE_URL_TEXT, textX, MARGIN + 5.2);
 
   doc.setFont('NanumGothic', 'normal');
   doc.setFontSize(9);
