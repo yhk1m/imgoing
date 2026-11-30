@@ -429,7 +429,8 @@ function drawPageHeader(doc, pageNum) {
   doc.setFont('NanumGothic', 'bold');
   doc.setFontSize(10);
   doc.setTextColor(30, 30, 31);
-  doc.text(SITE_URL_TEXT, textX, MARGIN + 5.2);
+  // 글자 기준선을 QR 아래 끝에 맞춘다
+  doc.text(SITE_URL_TEXT, textX, _qrData ? MARGIN - 0.5 + qrSize : MARGIN + 6);
 
   doc.setFont('NanumGothic', 'normal');
   doc.setFontSize(9);
