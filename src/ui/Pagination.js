@@ -1,7 +1,7 @@
 import { icon } from './icons.js';
 
 export class Pagination {
-  constructor(defaultSize = 100) {
+  constructor(defaultSize = 20) {
     this.currentPage = 1;
     this.totalItems = 0;
     this.pageSize = defaultSize;
