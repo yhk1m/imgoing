@@ -35,7 +35,7 @@ function rank(list, v) {
 // 문항 전체와 고른 문항은 창을 닫아도 남겨 둔다
 let ALL = [];
 let SUBJECTS = [];
-const checked = new Set(); // ALL 의 _idx
+const checked = new Set(); // ALL 의 _idx. 넣은 순서가 곧 PDF 순서다 (Set 은 넣은 순서를 지킨다)
 let sourceMode = 'end';     // 출처: 'end' 문제지 끝 표, 'each' 문항마다
 
 // 3개년 표시: 본 화면의 「준비하는 시험」 기준. 그 과목 문항에만 붙인다(문항 키에 과목이 없어서).
@@ -44,13 +44,20 @@ let recencySubject = '';
 let recencyBase = null;
 let excludeRecent = false;
 
+// 즐겨찾기: 본 화면과 같은 저장소. 키는 「과목|문항 키」
+let favoriteStore = null;
+
+function isFavorite(q) {
+  return !!favoriteStore && favoriteStore.has(`${q._subject}|${questionKey(q)}`);
+}
+
 function recencyOf(q) {
   return q._subject === recencySubject ? recencyMap.get(questionKey(q)) : null;
 }
 
 let state = {
   subject: '',   // '' = 모든 과목
-  filters: {},   // year, category, type, subjectName, subArea, keyword
+  filters: {},   // year, category, type, subjectName, subArea, keyword, favorite('only')
   page: 1,
   view: [],      // 지금 조건에 맞는 문항
 };
@@ -84,7 +91,8 @@ export function bindMockExamEvents() {
   document.querySelector('.mockexam-wizard').addEventListener('click', e => e.stopPropagation());
 }
 
-export async function openMockExam(currentSubject, dm, recency = new Map(), baseYear = null) {
+export async function openMockExam(currentSubject, dm, recency = new Map(), baseYear = null, favorites = null) {
+  favoriteStore = favorites;
   recencyMap = recency;
   recencySubject = currentSubject;
   recencyBase = baseYear;
@@ -136,6 +144,7 @@ function matches(q, skipKey) {
     if (fd.key === skipKey || !f[fd.key]) continue;
     if (fd.get(q) !== f[fd.key]) return false;
   }
+  if (skipKey !== 'favorite' && f.favorite === 'only' && !isFavorite(q)) return false;
   if (skipKey !== 'keyword' && f.keyword) {
     const text = [q.발문, q.문항내용, q.작성방법, conceptsOf(q.정답개념).join(' ')].filter(Boolean).join(' ').toLowerCase();
     if (!text.includes(f.keyword.toLowerCase())) return false;
@@ -252,6 +261,17 @@ function renderFilterBar() {
     </label>`;
   }).join('');
 
+  // 즐겨찾기: 전체 / 즐겨찾기만. 다른 조건에 맞는 즐겨찾기 문항 수를 같이 보여 준다.
+  const favCount = ALL.reduce((n, q) => n + (matches(q, 'favorite') && isFavorite(q) ? 1 : 0), 0);
+  const favOn = state.filters.favorite === 'only';
+  const favoriteSelect = `<label class="me-field${favOn ? ' is-set' : ''}">
+      <span class="me-field-label">즐겨찾기</span>
+      <select data-key="favorite">
+        <option value="">전체</option>
+        <option value="only"${favOn ? ' selected' : ''}>즐겨찾기만 (${favCount}문항)</option>
+      </select>
+    </label>`;
+
   const active = Object.values(state.filters).filter(Boolean).length;
 
   if (keepKeyword) {
@@ -259,7 +279,7 @@ function renderFilterBar() {
     bar.querySelectorAll('.me-field').forEach(el => el.remove());
     bar.querySelector('.me-filter-reset')?.remove();
     bar.querySelector('.me-recency-check')?.remove();
-    bar.querySelector('.me-search').insertAdjacentHTML('afterend', selects + recencyCheck() + resetButton(active));
+    bar.querySelector('.me-search').insertAdjacentHTML('afterend', selects + favoriteSelect + recencyCheck() + resetButton(active));
     return;
   }
 
@@ -268,7 +288,7 @@ function renderFilterBar() {
       ${icon.search(16)}
       <input id="meFilterKeyword" type="search" placeholder="발문, 내용, 작성 방법, 정답 개념으로 찾기" aria-label="발문, 내용, 작성 방법, 정답 개념으로 찾기" value="${escHtml(state.filters.keyword || '')}">
     </div>
-    ${selects}${recencyCheck()}${resetButton(active)}
+    ${selects}${favoriteSelect}${recencyCheck()}${resetButton(active)}
   `;
 }
 
@@ -390,28 +410,78 @@ function getQuestionImageUrl(q) {
   return `${import.meta.env.BASE_URL}images/${encodeURIComponent(dir)}/${fileName}.jpg`;
 }
 
-function pickedSorted() {
-  return [...checked].sort((a, b) => a - b).map(i => ALL[i]);
+/** 고른 문항을 PDF에 들어갈 순서대로 */
+function pickedInOrder() {
+  return [...checked].map(i => ALL[i]);
+}
+
+/** 고른 문항 순서를 통째로 바꾼다 */
+function setOrder(idxs) {
+  checked.clear();
+  idxs.forEach(i => checked.add(i));
+}
+
+/** 자료 순서(과목, 학년도, 분류, 번호를 불러온 순서)와 같은지 */
+function isNaturalOrder() {
+  const list = [...checked];
+  return list.every((v, i) => i === 0 || list[i - 1] < v);
+}
+
+/** 고른 문항 하나를 앞(-1)이나 뒤(+1)로 한 칸 옮긴다 */
+function moveBy(idx, dir) {
+  const list = [...checked];
+  const i = list.indexOf(idx);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  setOrder(list);
+}
+
+/** 끌어 놓기: from 문항을 to 문항 자리로 (to 앞이나 뒤) */
+function moveTo(from, to, after) {
+  if (from === to) return;
+  const list = [...checked].filter(i => i !== from);
+  const k = list.indexOf(to);
+  if (k < 0) return;
+  list.splice(after ? k + 1 : k, 0, from);
+  setOrder(list);
+}
+
+/** 순서만 바뀌었을 때: 미리보기만 다시 그리고 가로 스크롤은 그대로 */
+function rerenderPreview() {
+  const list = document.querySelector('#mePreview .me-preview-list');
+  const x = list ? list.scrollLeft : 0;
+  renderPreview();
+  const next = document.querySelector('#mePreview .me-preview-list');
+  if (next) next.scrollLeft = x;
 }
 
 function renderPreview() {
   const container = document.getElementById('mePreview');
   if (checked.size === 0) { container.innerHTML = ''; return; }
-  const items = pickedSorted();
+  const items = pickedInOrder();
   const multi = new Set(items.map(q => q._subject)).size > 1;
   const recentPicked = items.filter(q => { const rc = recencyOf(q); return rc && rc.state !== 'none'; }).length;
   container.innerHTML = `
-    <div class="me-preview-header">고른 문항 ${items.length}개 <span>PDF에 이 순서로 들어가요</span></div>
+    <div class="me-preview-header">
+      <div>고른 문항 ${items.length}개 <span>PDF에 이 순서로 들어가요. 끌거나 화살표로 순서를 바꿀 수 있어요.</span></div>
+      ${items.length > 1 && !isNaturalOrder() ? `<button type="button" class="me-preview-sort" id="meSortNatural">자료 순서로 정렬</button>` : ''}
+    </div>
     ${recentPicked ? `<p class="me-recency-note">고른 문항 가운데 <strong class="num">${recentPicked}</strong>문항은 답 개념이 최근 3개년에 나왔어요.</p>` : ''}
     <div class="me-preview-list">
-      ${items.map(q => {
+      ${items.map((q, pos) => {
         const label = `${multi ? q._subject + ' ' : ''}${q.학년도} ${q.분류} ${q.번호}번`;
-        return `<div class="me-preview-item">
+        return `<div class="me-preview-item" draggable="true" data-idx="${q._idx}">
           <div class="me-preview-item-header">
             <span class="me-preview-label" title="${escHtml(label)}">${escHtml(label)}</span>
             <button class="me-preview-remove" data-idx="${q._idx}" aria-label="${escHtml(label)} 빼기">${icon.close(14)}</button>
           </div>
-          <img src="${getQuestionImageUrl(q)}" alt="${escHtml(label)}" loading="lazy">
+          <img src="${getQuestionImageUrl(q)}" alt="${escHtml(label)}" loading="lazy" draggable="false">
+          <div class="me-preview-order">
+            <button type="button" class="me-preview-move" data-idx="${q._idx}" data-dir="-1" aria-label="${escHtml(label)} 앞으로" ${pos === 0 ? 'disabled' : ''}>${icon.chevronLeft(14)}</button>
+            <span class="num">${pos + 1}</span>
+            <button type="button" class="me-preview-move" data-idx="${q._idx}" data-dir="1" aria-label="${escHtml(label)} 뒤로" ${pos === items.length - 1 ? 'disabled' : ''}>${icon.chevronRight(14)}</button>
+          </div>
         </div>`;
       }).join('')}
     </div>
@@ -517,14 +587,61 @@ function bindPickerEvents() {
         checked.clear();
         refreshSelection();
       } else if (e.target.closest('#meGenPDF')) {
-        if (checked.size > 0) startPDFGeneration(pickedSorted());
+        if (checked.size > 0) startPDFGeneration(pickedInOrder());
       }
     });
-    document.getElementById('mePreview').addEventListener('click', e => {
+    const preview = document.getElementById('mePreview');
+    preview.addEventListener('click', e => {
+      const move = e.target.closest('.me-preview-move');
+      if (move) {
+        moveBy(Number(move.dataset.idx), Number(move.dataset.dir));
+        rerenderPreview();
+        return;
+      }
+      if (e.target.closest('#meSortNatural')) {
+        setOrder([...checked].sort((a, b) => a - b));
+        rerenderPreview();
+        return;
+      }
       const btn = e.target.closest('.me-preview-remove');
       if (!btn) return;
       checked.delete(Number(btn.dataset.idx));
       refreshSelection();
+    });
+
+    // 끌어서 순서 바꾸기: 놓을 카드의 왼쪽 반이면 그 앞, 오른쪽 반이면 그 뒤
+    let dragIdx = null;
+    const clearMarks = () => preview.querySelectorAll('.drop-before, .drop-after').forEach(el => el.classList.remove('drop-before', 'drop-after'));
+    preview.addEventListener('dragstart', e => {
+      const item = e.target.closest('.me-preview-item');
+      if (!item) return;
+      dragIdx = Number(item.dataset.idx);
+      item.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', item.dataset.idx);
+    });
+    preview.addEventListener('dragover', e => {
+      const item = e.target.closest('.me-preview-item');
+      if (dragIdx === null || !item) return;
+      e.preventDefault();
+      const rect = item.getBoundingClientRect();
+      const after = e.clientX > rect.left + rect.width / 2;
+      clearMarks();
+      if (Number(item.dataset.idx) !== dragIdx) item.classList.add(after ? 'drop-after' : 'drop-before');
+    });
+    preview.addEventListener('drop', e => {
+      const item = e.target.closest('.me-preview-item');
+      if (dragIdx === null || !item) return;
+      e.preventDefault();
+      const rect = item.getBoundingClientRect();
+      moveTo(dragIdx, Number(item.dataset.idx), e.clientX > rect.left + rect.width / 2);
+      dragIdx = null;
+      rerenderPreview();
+    });
+    preview.addEventListener('dragend', () => {
+      dragIdx = null;
+      clearMarks();
+      preview.querySelector('.dragging')?.classList.remove('dragging');
     });
   }
 }

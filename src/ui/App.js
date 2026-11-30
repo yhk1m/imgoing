@@ -142,7 +142,7 @@ export class App {
     bindMockExamEvents();
 
     document.getElementById('btnMockExam').addEventListener('click', () => {
-      openMockExam(this.currentSubject, this.dm, this.recency, getBaseYear());
+      openMockExam(this.currentSubject, this.dm, this.recency, getBaseYear(), this.favoriteStore);
     });
 
     if (this.adminMode) {
