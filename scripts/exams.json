@@ -1,4 +1,6 @@
 [
+  {"year": 2027, "category": "전공A", "mode": "text", "files": ["2027_중등1차_지리_전공A.pdf"], "count": 12, "total": 40},
+  {"year": 2027, "category": "전공B", "mode": "text", "files": ["2027_중등1차_지리_전공B.pdf"], "count": 11, "total": 40},
   {"year": 2026, "category": "전공A", "mode": "text", "files": ["2026_중등1차_지리_전공A.pdf"], "count": 12, "total": 40},
   {"year": 2026, "category": "전공B", "mode": "text", "files": ["2026_중등1차_지리_전공B.pdf"], "count": 11, "total": 40},
   {"year": 2025, "category": "전공A", "mode": "text", "files": ["2025_중등1차_지리_전공A.pdf"], "count": 12, "total": 40},
