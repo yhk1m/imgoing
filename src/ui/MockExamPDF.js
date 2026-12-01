@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { imageFileNameOf } from '../core/questionKey.js';
-import { SITE, SUBJECT_DIR } from '../config.js';
+import { SITE, SUBJECT_DIR, subjectLabel as displayName } from '../config.js';
 import { planLayout, pieceRule, findCuts } from './mockLayout.js';
 
 // ── 한글 폰트 캐시 ──
@@ -334,7 +334,7 @@ function loadAndProcessImage(question, newNumber) {
         ctx.font = '14px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(`${newNumber}. 그림 없음`, 200, 140);
-        ctx.fillText(`(${subject} ${question.학년도} ${question.분류} ${question.번호}번)`, 200, 165);
+        ctx.fillText(`(${displayName(subject)} ${question.학년도} ${question.분류} ${question.번호}번)`, 200, 165);
         resolve([{ dataUrl: canvas.toDataURL('image/jpeg', 0.85), width: 400, height: 300, wide: false }]);
       };
       img2.src = `${basePath}/${encodeURIComponent(fileName)}.png`;

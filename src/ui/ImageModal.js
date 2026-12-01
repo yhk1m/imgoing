@@ -1,5 +1,5 @@
 import { imageFileName } from '../core/questionKey.js';
-import { SUBJECT_DIR } from '../config.js';
+import { SUBJECT_DIR, subjectLabel } from '../config.js';
 import { icon } from './icons.js';
 import { createAnswerPanel } from './AnswerPanel.js';
 import { favoriteButtonHtml } from './favoriteButton.js';
@@ -123,7 +123,7 @@ function _showCurrent(subject, year, category, seq) {
   const item = _navList[_navIndex];
   const number = item ? item.번호 : seq;
   const typeLabel = item && item.유형 ? ` (${item.유형}, ${item.배점}점)` : '';
-  const label = `${subject}  ${year}학년도 ${category} ${number}번${typeLabel}`;
+  const label = `${subjectLabel(subject)}  ${year}학년도 ${category} ${number}번${typeLabel}`;
   const counter = _navList.length > 0 ? `  ${_navIndex + 1} / ${_navList.length}` : '';
 
   const img = new Image();

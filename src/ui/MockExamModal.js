@@ -4,7 +4,7 @@ import { imageFileNameOf, questionKey } from '../core/questionKey.js';
 import { keysToExclude } from '../core/RecencyManager.js';
 import { recencyBadgeHtml } from './recencyBadge.js';
 import { conceptsOf } from '../core/concepts.js';
-import { CATEGORY_ORDER, TYPE_ORDER, SUBJECT_DIR } from '../config.js';
+import { CATEGORY_ORDER, TYPE_ORDER, SUBJECT_DIR, subjectLabel } from '../config.js';
 import { SUBJECT_NAMES, subAreasOf } from '../data/categories.js';
 import { icon } from './icons.js';
 
@@ -239,7 +239,7 @@ function renderChips() {
     </button>`;
   };
   document.getElementById('meSubjectChips').innerHTML =
-    chip('', '모든 과목', total) + SUBJECTS.map(s => chip(s, s, counts[s])).join('');
+    chip('', '모든 과목', total) + SUBJECTS.map(s => chip(s, subjectLabel(s), counts[s])).join('');
 }
 
 function renderFilterBar() {
@@ -344,7 +344,7 @@ function renderTable() {
       const label = `${q.학년도} ${q.분류} ${q.번호}번`;
       return `<tr class="me-row${on ? ' is-checked' : ''}" data-idx="${q._idx}">
         <td class="me-c-check"><input type="checkbox" class="me-q-check" data-idx="${q._idx}" ${on ? 'checked' : ''} aria-label="${escHtml(label)} 고르기"></td>
-        ${showSubject ? `<td class="me-c-exam">${escHtml(q._subject)}</td>` : ''}
+        ${showSubject ? `<td class="me-c-exam">${escHtml(subjectLabel(q._subject))}</td>` : ''}
         <td class="me-c-year" data-meta="${escHtml(`학년도 ${q.분류 || ''} ${q.번호 || ''}번 ${q.유형 || ''} ${q.배점 || ''}점`)}">${escHtml(String(q.학년도 || ''))}</td>
         <td class="me-c-cat">${escHtml(q.분류 || '')}</td>
         <td class="me-c-num">${escHtml(String(q.번호 || ''))}</td>
@@ -470,7 +470,7 @@ function renderPreview() {
     ${recentPicked ? `<p class="me-recency-note">고른 문항 가운데 <strong class="num">${recentPicked}</strong>문항은 답 개념이 최근 3개년에 나왔어요.</p>` : ''}
     <div class="me-preview-list">
       ${items.map((q, pos) => {
-        const label = `${multi ? q._subject + ' ' : ''}${q.학년도} ${q.분류} ${q.번호}번`;
+        const label = `${multi ? subjectLabel(q._subject) + ' ' : ''}${q.학년도} ${q.분류} ${q.번호}번`;
         return `<div class="me-preview-item" draggable="true" data-idx="${q._idx}">
           <div class="me-preview-item-header">
             <span class="me-preview-label" title="${escHtml(label)}">${escHtml(label)}</span>

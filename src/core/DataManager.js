@@ -1,13 +1,13 @@
 // © 2026 김용현
 // DataManager: JSON 데이터 받기와 조건 선택지
-import { CATEGORY_ORDER, TYPE_ORDER } from '../config.js';
+import { CATEGORY_ORDER, TYPE_ORDER, subjectLabel } from '../config.js';
 import { SUBJECT_NAMES, subAreasOf } from '../data/categories.js';
 
 const SUBJECTS = [
   { id: '지리', label: '지리', group: '사회' },
   { id: '역사', label: '역사', group: '사회' },
   { id: '일반사회', label: '일반사회', group: '사회' },
-  { id: '도덕윤리', label: '도덕윤리', group: '사회' }
+  { id: '도덕윤리', label: subjectLabel('도덕윤리'), group: '사회' }
 ];
 
 function byOrder(order) {
