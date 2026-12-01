@@ -56,6 +56,9 @@ def parse_question(lines, category, section=None, default_score=None):
         body, write = rest, []
     else:
         body, write = rest[:write_at], rest[write_at + 1:]
+    # 발문 끝의 배점이 줄을 넘어가 본문 첫 줄(「[4점]」)로 떨어진 경우 본문에서 뺀다
+    if body and SCORE_RE.fullmatch(body[0]["text"].strip()):
+        body = body[1:]
 
     return {"발문": stem, "문항내용": _join_keep_lines(body), "작성방법": _join_write(write),
             "배점": score or "", "유형": _kind(category, section, stem, score)}

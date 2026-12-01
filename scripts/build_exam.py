@@ -8,6 +8,7 @@
 """
 import argparse
 import json
+import re
 import os
 import sys
 
@@ -18,7 +19,7 @@ from kice import store                                           # noqa: E402
 from kice.check import check_exam, contact_sheet                 # noqa: E402
 from kice.parse_text import parse_question                       # noqa: E402
 from kice.read_pages import read_text_pdf, read_scan_pdf         # noqa: E402
-from kice.render import render_question, save_jpeg               # noqa: E402
+from kice.render import render_question, save_jpeg, trim_trailing_bits               # noqa: E402
 from kice.split_questions import split_questions, lines_in, body_rect_of   # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -74,9 +75,28 @@ def build_manual(exam):
     page_sets = [reader(pdf_path(exam, i)) for i in range(len(exam["files"]))]
     questions = []
     for seq, q in enumerate(exam["questions"], 1):
+        fragments = [_fragment(f, page_sets) for f in q["fragments"]]
+        if exam.get("trim_to_text") and not exam.get("scan"):   # 스캔본은 OCR 글줄이 모자라 그림으로 뗀다(아래 build)
+            fragments = [_trim_to_text(f, page_sets) for f in fragments]
         questions.append({"seq": seq, "number": q["number"], "section": None, "score": q.get("score"),
-                          "fragments": [_fragment(f, page_sets) for f in q["fragments"]]})
+                          "fragments": fragments})
     return questions, page_sets
+
+
+FOOTER_RE = re.compile(r"수\s*고\s*하\s*셨|면\s*중|평\s*가\s*원")
+
+
+def _trim_to_text(frag, page_sets):
+    """쪽 하나를 통째로 지정한 2차 문항: 마지막 글줄 아래에서 자른다.
+    「수고하셨습니다」, 쪽 꼬리말, 쪽 아래쪽 8% 안의 줄은 글줄로 치지 않는다."""
+    page = page_sets[frag.get("file", 0)][frag["page"]]
+    x0, y0, x1, y1 = frag["rect"]
+    limit = page["height"] * 0.92
+    ys = [l["y1"] for l in lines_in(page_sets[frag.get("file", 0)], [frag])
+          if l["y0"] < limit and not FOOTER_RE.search(l["text"])]
+    if not ys:
+        return frag
+    return {**frag, "rect": (x0, y0, x1, min(y1, max(ys) + 8))}
 
 
 def _fragment(spec, page_sets):
@@ -118,7 +138,10 @@ def build(exam, retext=False):
         if override:
             parsed["배점"] = str(override)
         rows.append({"학년도": str(exam["year"]), "분류": exam["category"], "번호": str(q["number"]), "일련": q["seq"], **parsed})
-        images.append(render_question(docs, q["fragments"]))
+        img = render_question(docs, q["fragments"])
+        if exam.get("trim_to_text") and exam.get("scan") and img is not None:
+            img = trim_trailing_bits(img)   # 스캔본은 OCR 글로 꼬리말을 못 가려서 그림으로 뗀다
+        images.append(img)
 
     code = EXAM_CODE[exam["category"]]
     problems = check_exam(exam, rows, images)

@@ -42,6 +42,9 @@ def completeness_problems(row, ocr=False):
         out.append("발문은 <작성 방법>을 말하는데 작성 방법이 없음 (아래가 잘렸을 수 있음)")
     if write:
         last = write.strip().split("\n")[-1].strip()
+        # 작성 방법 상자 아래의 주석(「* 2022 개정 사회과 교육과정(…고시 …)」)은 떼고 본다
+        # 본문 속 「교육과정* 내용」처럼 낱말에 붙은 별표는 남기고, 띄어 쓴 별표부터를 주석으로 본다
+        last = re.sub(r"\s+\*\s.*$", "", last) or last
         if not last.endswith((".", ".)")):
             out.append(f"작성 방법 마지막 항목이 '것.'으로 끝나지 않음: {last[-20:]}")
     # OCR 은 동그라미 숫자를 거의 못 읽는다. 스캔본은 점검표를 눈으로 본다.

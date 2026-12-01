@@ -46,5 +46,32 @@ def render_question(doc, fragments):
     return sheet
 
 
+def trim_trailing_bits(img, min_gap=120, max_height=90):
+    """스캔본 쪽 끝의 「수고하셨습니다」, 꼬리말, 쪽 번호처럼 큰 빈칸 뒤에 홀로 있는 짧은 덩어리를 떼어 낸다.
+    잉크 줄을 덩어리로 묶고(사이 25px 미만이면 한 덩어리), 끝에서부터 앞 빈칸이 min_gap 이상이고
+    높이가 max_height 이하인 덩어리를 지운다."""
+    gray = np.asarray(img.convert("L"))
+    rows = np.where((gray < INK_LEVEL).sum(axis=1) > 3)[0]
+    if len(rows) == 0:
+        return img
+    blocks = [[int(rows[0]), int(rows[0])]]
+    for r in rows[1:]:
+        if r - blocks[-1][1] < 25:
+            blocks[-1][1] = int(r)
+        else:
+            blocks.append([int(r), int(r)])
+    # 쪽 아래 7% 안에서 시작하는 덩어리(꼬리 줄, 「역사 (3면 중 2면)」, 로고)는 먼저 뗀다
+    while len(blocks) > 1 and blocks[-1][0] > img.height * 0.93:
+        blocks.pop()
+    while len(blocks) > 1:
+        top, bottom = blocks[-1]
+        if top - blocks[-2][1] >= min_gap and bottom - top <= max_height:
+            blocks.pop()
+        else:
+            break
+    end = min(blocks[-1][1] + MARGIN, img.height)
+    return img.crop((0, 0, img.width, end))
+
+
 def save_jpeg(img, path):
     img.save(path, format="JPEG", quality=JPEG_QUALITY, optimize=True)

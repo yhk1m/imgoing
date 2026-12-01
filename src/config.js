@@ -22,7 +22,7 @@ export const REPORT_URL = 'https://cafe.naver.com/imgoingbgnlkr';
 export const API_URL = 'https://script.google.com/macros/s/AKfycbzWWtSoxj4GDc0-CJxiQTx3q43ztYT9EB0q7Dk3XQ22jCExeZr3l-vkNKTcH_ST9pRC/exec';
 
 /** 과목 → 그림 폴더 이름 (public/images/{폴더}) */
-export const SUBJECT_DIR = { '지리': '지리', '역사': '역사' };
+export const SUBJECT_DIR = { '지리': '지리', '역사': '역사', '일반사회': '일반사회' };
 
 /** 분류 → 그림 파일 이름에 쓰는 시험 코드 */
 export const EXAM_CODE = { '1차': 'p1', '2차': 'p2', '전공A': 'a', '전공B': 'b' };

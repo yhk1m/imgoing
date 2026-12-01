@@ -5,7 +5,8 @@ import { SUBJECT_NAMES, subAreasOf } from '../data/categories.js';
 
 const SUBJECTS = [
   { id: '지리', label: '지리', group: '사회' },
-  { id: '역사', label: '역사', group: '사회' }
+  { id: '역사', label: '역사', group: '사회' },
+  { id: '일반사회', label: '일반사회', group: '사회' }
 ];
 
 function byOrder(order) {
