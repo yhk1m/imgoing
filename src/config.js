@@ -15,8 +15,8 @@ export const SITE = {
 // 2028 이면 2025~2027학년도 답 개념이 「최근 3개년」이다.
 export const EXAM_YEAR = 2028;
 
-/** 오류 제보 단추가 여는 주소: 네이버 카페 오류 제보 게시판. */
-export const REPORT_URL = 'https://cafe.naver.com/f-e/cafes/31382449/menus/13?viewType=L';
+/** 오류 제보 단추가 여는 주소: 임고잉 네이버 카페. */
+export const REPORT_URL = 'https://cafe.naver.com/imgoingbgnlkr';
 
 /** 예시답안, 방문자 수, 관리자 확인을 맡는 Apps Script 주소. 계획 3에서 채운다. 비어 있으면 그 기능은 조용히 꺼진다. */
 export const API_URL = 'https://script.google.com/macros/s/AKfycbzWWtSoxj4GDc0-CJxiQTx3q43ztYT9EB0q7Dk3XQ22jCExeZr3l-vkNKTcH_ST9pRC/exec';
