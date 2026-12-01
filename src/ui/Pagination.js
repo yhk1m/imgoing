@@ -57,7 +57,6 @@ export class Pagination {
     buttons += `<button class="page-btn" data-page="prev" aria-label="이전 쪽" ${this.currentPage === 1 ? 'disabled' : ''}>${icon.chevronLeft()}</button>`;
 
     for (const i of pageWindow(this.currentPage, pages)) {
-      if (i === null) { buttons += `<span class="page-dots">...</span>`; continue; }
       const on = i === this.currentPage;
       buttons += `<button class="page-btn${on ? ' active' : ''}" data-page="${i}"${on ? ' aria-current="page"' : ''}>${i}</button>`;
     }

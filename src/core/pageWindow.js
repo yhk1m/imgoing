@@ -1,11 +1,13 @@
 // © 2026 김용현
 /**
- * 쪽 번호 단추에 늘어놓을 번호. null 은 생략(...) 자리.
- * 어느 쪽에 있든 자리 수가 7칸으로 같아서, 누를 때마다 줄 길이가 바뀌지 않는다 (2026-12-02 4, 5쪽에서 줄이 깨지던 문제).
+ * 쪽 번호 단추에 늘어놓을 번호. 생략(...) 없이 늘 5개(쪽이 5개보다 적으면 모두).
+ * 지금 쪽을 가운데에 두고, 앞뒤 끝에서는 처음 5쪽이나 마지막 5쪽을 보인다.
+ * 자리 수가 같아서 쪽을 옮겨도 줄 길이가 바뀌지 않는다 (2026-12-02 사용자 요청: ... 없애고 5쪽씩).
  */
+export const PAGE_SLOTS = 5;
+
 export function pageWindow(current, total) {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
-  if (current <= 4) return [1, 2, 3, 4, 5, null, total];
-  if (current >= total - 3) return [1, null, total - 4, total - 3, total - 2, total - 1, total];
-  return [1, null, current - 1, current, current + 1, null, total];
+  const n = Math.min(PAGE_SLOTS, total);
+  const start = Math.min(Math.max(1, current - Math.floor(PAGE_SLOTS / 2)), total - n + 1);
+  return Array.from({ length: n }, (_, i) => start + i);
 }

@@ -417,7 +417,6 @@
 .me-page-btn.active { background: var(--accent); color: var(--on-accent); font-weight: var(--fw-semibold); }
 .me-page-btn:disabled { color: var(--text-disabled); cursor: default; }
 
-.me-page-dots { min-width: var(--btn-h-s); text-align: center; color: var(--text-muted); }
 .me-page-info { margin-left: var(--sp-3); font-size: var(--fs-small); color: var(--text-muted); }
 
 /* 빈 화면, 오류 */

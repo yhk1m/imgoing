@@ -372,7 +372,6 @@ function renderPagination(totalPages) {
   const p = state.page;
   let html = `<button class="me-page-btn" data-page="${p - 1}" aria-label="이전 쪽" ${p === 1 ? 'disabled' : ''}>${icon.chevronLeft()}</button>`;
   for (const i of pageWindow(p, totalPages)) {
-    if (i === null) { html += '<span class="me-page-dots">...</span>'; continue; }
     html += `<button class="me-page-btn${i === p ? ' active' : ''}" data-page="${i}"${i === p ? ' aria-current="page"' : ''}>${i}</button>`;
   }
   html += `<button class="me-page-btn" data-page="${p + 1}" aria-label="다음 쪽" ${p === totalPages ? 'disabled' : ''}>${icon.chevronRight()}</button>`;
