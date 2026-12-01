@@ -7,7 +7,8 @@ STEM_INDENT = 14.0      # 발문 둘째 줄부터의 들여쓰기 한도 (번호
 STEM_LINE_GAP = 23.5    # 발문 줄 사이 간격 한도 (발문 안 줄 간격 19~22, 자료 시작은 24 이상)
 SCORE_SCAN_LINES = 12
 SCORE_MIN_SIZE = 10.5   # 자료 그림 안의 작은 글자(다른 시험 문항)는 배점으로 읽지 않는다
-SCORE_RE = re.compile(r"[\[\(]\s*(?:총\s*)?(\d+(?:\.\d+)?)\s*점\s*[\]\)]")
+# [2점], (총 10점), 영어 전공의 【2 points】 (2026-12-02)
+SCORE_RE = re.compile(r"[\[\(]\s*(?:총\s*)?(\d+(?:\.\d+)?)\s*점\s*[\]\)]|【\s*(\d+(?:\.\d+)?)\s*points?\s*】")
 BODY_START_RE = re.compile(r"^(①|<\s*보\s*기\s*>\s*$|ㄱ\.)")   # 「<보기>에서 고른 것은?」 줄은 발문이다
 WRITE_RE = re.compile(r"^<\s*작성\s*방법\s*>$")
 NUMBER_RE = re.compile(r"^\d{1,2}\.\s*")
@@ -41,13 +42,13 @@ def parse_question(lines, category, section=None, default_score=None):
     score = None
     m = SCORE_RE.search(stem)
     if m:
-        score = m.group(1)
+        score = m.group(1) or m.group(2)
         stem = SCORE_RE.sub("", stem).strip()
     else:
         head = _join([l for l in lines[:SCORE_SCAN_LINES] if l["size"] >= SCORE_MIN_SIZE])
         m = SCORE_RE.search(head)
         if m:
-            score = m.group(1)
+            score = m.group(1) or m.group(2)
         elif default_score is not None:
             score = str(default_score)
 

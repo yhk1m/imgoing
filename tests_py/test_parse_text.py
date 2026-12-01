@@ -91,3 +91,22 @@ def test_line_split_by_blank_parenthesis_is_joined():
 def test_passage_title_after_gap_is_not_stem():
     lines = [L(88, 143, "8. 다음은 자료이다. <작성 방법>에 따라 논하시오. [10점]", 13.2), L(99, 168, "(가) 수업지도안")]
     assert parse_question(lines, "전공B")["발문"] == "다음은 자료이다. <작성 방법>에 따라 논하시오."
+
+
+def test_english_points_score():
+    """영어 전공은 배점을 【2 points】로 적는다 (2026-12-02)"""
+    lines = [L(88, 368, "1. Read the passage in <A> and the teacher’s note in <B>, and", 13.2),
+             L(99, 386, "follow the directions.【2 points】", 12.0),
+             L(241, 412, "<A>", 12.0), L(118, 433, "Mr. Kim is going to develop a new test.", 12.0)]
+    r = parse_question(lines, "전공A")
+    assert r["발문"] == "Read the passage in <A> and the teacher’s note in <B>, and follow the directions."
+    assert r["배점"] == "2" and r["유형"] == "기입형"
+    assert r["문항내용"].startswith("<A>")
+
+
+def test_english_points_score_on_own_line():
+    lines = [L(88, 143, "3. Read the excerpt from a short story and follow the directions.", 13.2),
+             L(346, 163, "【4 points】", 11.5), L(118, 195, "WHEN THEY MET, fifteen years ago,", 12.0)]
+    r = parse_question(lines, "전공B")
+    assert r["배점"] == "4" and r["유형"] == "서술형"
+    assert r["문항내용"] == "WHEN THEY MET, fifteen years ago,"

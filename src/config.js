@@ -22,7 +22,7 @@ export const REPORT_URL = 'https://cafe.naver.com/imgoingbgnlkr';
 export const API_URL = 'https://script.google.com/macros/s/AKfycbzWWtSoxj4GDc0-CJxiQTx3q43ztYT9EB0q7Dk3XQ22jCExeZr3l-vkNKTcH_ST9pRC/exec';
 
 /** 과목 → 그림 폴더 이름 (public/images/{폴더}) */
-export const SUBJECT_DIR = { '지리': '지리', '역사': '역사', '일반사회': '일반사회', '도덕윤리': '도덕윤리' };
+export const SUBJECT_DIR = { '지리': '지리', '역사': '역사', '일반사회': '일반사회', '도덕윤리': '도덕윤리', '영어': '영어' };
 
 /** 과목 → 화면에 보이는 이름. id(파일, 폴더, 예시답안 키)와 다를 때만 적는다. 정식 과목명은 「도덕·윤리」(2026-12-02 사용자 요청) */
 export const SUBJECT_LABEL = { '도덕윤리': '도덕·윤리' };
