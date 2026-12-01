@@ -35,7 +35,7 @@ function disposePanel() {
   _panel = null;
 }
 
-function appendInfoAndPanel(body, labelText, item) {
+function appendInfoAndPanel(body, labelText, item, subject) {
   const info = document.createElement('div');
   info.className = 'modal-info';
   const text = document.createElement('span');
@@ -47,7 +47,7 @@ function appendInfoAndPanel(body, labelText, item) {
   }
   body.appendChild(info);
   if (item && _answerStore) {
-    _panel = createAnswerPanel(item, _answerStore, _adminMode, _recencyOf(item));
+    _panel = createAnswerPanel(item, _answerStore, _adminMode, _recencyOf(item), subject);
     body.appendChild(_panel);
   }
 }
@@ -133,7 +133,7 @@ function _showCurrent(subject, year, category, seq) {
   img.onload = () => {
     body.innerHTML = '';
     body.appendChild(img);
-    appendInfoAndPanel(body, label + counter, item);
+    appendInfoAndPanel(body, label + counter, item, subject);
   };
 
   img.onerror = () => {
@@ -143,7 +143,7 @@ function _showCurrent(subject, year, category, seq) {
     pngImg.onload = () => {
       body.innerHTML = '';
       body.appendChild(pngImg);
-      appendInfoAndPanel(body, label + counter, item);
+      appendInfoAndPanel(body, label + counter, item, subject);
     };
     pngImg.onerror = () => {
       body.innerHTML = `

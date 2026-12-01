@@ -1,7 +1,8 @@
 # © 2026 김용현
-"""1차 객관식 공식 정답과 배점(scripts/answers_1cha.json)을 지리.json 에 넣는다.
+"""1차 객관식 공식 정답과 배점(scripts/answers_1cha.json, 다른 과목은 answers_1cha_<과목>.json)을 과목 자료에 넣는다.
 
-  python scripts/apply_answers.py
+  python scripts/apply_answers.py               지리
+  python scripts/apply_answers.py 역사
 
 정답표는 평가원 게시판에서 받았다(python scripts/crawl_kice.py --answers).
 배점은 정답표 값이 공식이므로, 자동으로 읽은 값과 다르면 정답표 값으로 바꾸고 알려 준다.
@@ -10,9 +11,11 @@ import json
 import sys
 
 sys.stdout.reconfigure(encoding="utf-8")
-DATA = "public/data/지리.json"
+SUBJECT = sys.argv[1] if len(sys.argv) > 1 else "지리"
+DATA = f"public/data/{SUBJECT}.json"
+ANSWERS = "scripts/answers_1cha.json" if SUBJECT == "지리" else f"scripts/answers_1cha_{SUBJECT}.json"
 
-answers = json.load(open("scripts/answers_1cha.json", encoding="utf-8"))
+answers = json.load(open(ANSWERS, encoding="utf-8"))
 rows = json.load(open(DATA, encoding="utf-8"))
 
 done, fixed = 0, []

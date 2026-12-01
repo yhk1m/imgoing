@@ -1,7 +1,8 @@
 # © 2026 김용현
-"""꼬리표 초안(build/tags/*.json)을 지리.json 에 넣는다. 검수가 끝난 문항은 건드리지 않는다.
+"""꼬리표 초안(build/tags/*.json)을 과목 자료에 넣는다. 검수가 끝난 문항은 건드리지 않는다.
 
-  python scripts/apply_tags.py build/tags/2026.json
+  python scripts/apply_tags.py build/tags/2026.json                       지리
+  python scripts/apply_tags.py --subject 역사 build/tags/역사_2027.json
 """
 import json
 import os
@@ -17,6 +18,11 @@ CATEGORIES = {
     "인문지리": ["도시", "경제", "인구", "문화 사회", "정치", "촌락"],
     "지역지리": ["한국지리", "세계지리"],
     "지도 GIS": ["지도학", "GIS 원격탐사", "통계 계량"],
+
+    "역사교육론": ["역사 교육과정", "역사 교수 학습", "역사 평가", "역사 이론"],
+    "한국사": ["선사 고대", "고려", "조선", "개항기", "일제 강점기", "광복 이후"],
+    "동양사": ["중국사", "일본사", "그 밖의 아시아"],
+    "서양사": ["서양 고대 중세", "서양 근대", "서양 현대"],
 }
 
 
@@ -49,9 +55,14 @@ def apply_tags(rows, tags):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    rows = store.load()
+    args = sys.argv[1:]
+    subject = "지리"
+    if args[:1] == ["--subject"]:
+        subject, args = args[1], args[2:]
+    path_data = store.data_path(subject)
+    rows = store.load(path_data)
     total = 0
-    for path in sys.argv[1:]:
+    for path in args:
         total += apply_tags(rows, json.load(open(path, encoding="utf-8")))
-    store.save(store.sort_and_number(rows))
+    store.save(store.sort_and_number(rows), path_data)
     print(f"{total}문항에 꼬리표 초안을 넣었어요")

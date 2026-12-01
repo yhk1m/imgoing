@@ -1,9 +1,13 @@
 # © 2026 김용현
-"""지리.json 읽고 쓰기. 다시 만들 때 사람이 붙인 꼬리표와 고친 글을 지킨다."""
+"""과목별 자료(public/data/<과목>.json) 읽고 쓰기. 다시 만들 때 사람이 붙인 꼬리표와 고친 글을 지킨다."""
 import json
 import os
 
 DATA_PATH = "public/data/지리.json"
+
+
+def data_path(subject="지리"):
+    return f"public/data/{subject}.json"
 CATEGORY_ORDER = ["전공A", "전공B", "1차", "2차"]
 TEXT_FIELDS = ["발문", "문항내용", "작성방법", "배점", "유형"]
 TAG_DEFAULTS = {"과목": "", "세부과목": "", "답": "", "정답개념": [], "개념검수": False}

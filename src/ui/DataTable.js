@@ -1,5 +1,5 @@
 // © 2026 김용현
-import { keyOf, questionKey } from '../core/questionKey.js';
+import { keyOf, questionKey, answerKey } from '../core/questionKey.js';
 import { conceptsOf } from '../core/concepts.js';
 import { icon } from './icons.js';
 import { recencyBadgeHtml } from './recencyBadge.js';
@@ -86,7 +86,7 @@ export function renderTableRows(data, currentSubject, devMode, editStore, answer
     const recencyBadge = recencyBadgeHtml(rec);
     const unverified = item.개념검수 ? '' : ' concept-unverified';
     const typeValue = String(valueOf(item, '유형') || '');
-    const answerCount = answerStore ? answerStore.countFor(questionKey(item)) : 0;
+    const answerCount = answerStore ? answerStore.countFor(answerKey(currentSubject, item)) : 0;
     const answerBadge = answerCount > 0
       ? `<span class="answer-count" title="예시답안 ${answerCount}개">답안 <span class="num">${answerCount}</span></span>`
       : '';

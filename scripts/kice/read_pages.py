@@ -3,6 +3,9 @@
 import re
 
 import fitz
+
+# 한글 문서 글꼴의 사용자 영역 글자 가운데 뜻이 분명한 것만 바꾼다 (겹낫표)
+GLYPH_FIX = str.maketrans({"\U000F0854": "『", "\U000F0855": "』"})
 import numpy as np
 import pytesseract
 from PIL import Image
@@ -20,7 +23,7 @@ def read_text_pdf(path):
             if block["type"] != 0:
                 continue
             for line in block["lines"]:
-                text = "".join(span["text"] for span in line["spans"]).strip()
+                text = "".join(span["text"] for span in line["spans"]).translate(GLYPH_FIX).strip()
                 if not text:
                     continue
                 x0, y0, x1, y1 = line["bbox"]

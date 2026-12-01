@@ -1,8 +1,9 @@
 # © 2026 김용현
-"""시험 한 회를 잘라 지리.json 과 그림을 만든다.
+"""시험 한 회를 잘라 과목 자료(public/data/<과목>.json)와 그림을 만든다.
 
-  python scripts/build_exam.py 2026 전공A
-  python scripts/build_exam.py --all
+  python scripts/build_exam.py 2026 전공A                 지리 (과목을 안 적으면 지리)
+  python scripts/build_exam.py 2027 전공A --subject 역사
+  python scripts/build_exam.py --all [--subject 역사]
   python scripts/build_exam.py 2026 전공A --retext     글 칸도 새로 뽑은 것으로 덮어쓴다
 """
 import argparse
@@ -23,12 +24,16 @@ from kice.split_questions import split_questions, lines_in, body_rect_of   # noq
 sys.stdout.reconfigure(encoding="utf-8")
 
 EXAM_CODE = {"1차": "p1", "2차": "p2", "전공A": "a", "전공B": "b"}
-IMAGE_DIR = "public/images/지리"
+DEFAULT_SUBJECT = "지리"
 CHECK_DIR = "build/check"
 
 
 def pdf_path(exam, index=0):
-    return f"kice_organized/{exam['year']}/지리/{exam['files'][index]}"
+    return f"kice_organized/{exam['year']}/{subject_of(exam)}/{exam['files'][index]}"
+
+
+def subject_of(exam):
+    return exam.get("subject", DEFAULT_SUBJECT)
 
 
 def build_auto(exam):
@@ -42,6 +47,24 @@ def build_auto(exam):
     for seq, fragments in (exam.get("overrides") or {}).items():
         target = next(q for q in questions if q["seq"] == int(seq))
         target["fragments"] = [_fragment(f, [pages]) for f in fragments]
+    # 묶음 머리(「[14~15] 자료를 읽고」)를 문항 번호로 잘못 잡은 닻: 그 조각을 다음 문항 앞에 붙이고 지운다.
+    # 일련은 다시 매기고, 1차처럼 번호가 이어지는 시험은 번호도 일련으로 맞춘다.
+    merge = set(exam.get("merge_next") or [])
+    if merge:
+        kept = []
+        carry = []
+        for q in questions:
+            if q["seq"] in merge:
+                carry = q["fragments"]
+                continue
+            q["fragments"] = carry + q["fragments"]
+            carry = []
+            kept.append(q)
+        for i, q in enumerate(kept, 1):
+            q["seq"] = i
+            if exam["category"] == "1차":
+                q["number"] = i
+        questions = kept
     return questions, [pages]
 
 
@@ -75,7 +98,9 @@ def fix_ocr_score(score, exam):
 def build(exam, retext=False):
     questions, page_sets = build_manual(exam) if exam["mode"] == "manual" else build_auto(exam)
     docs = [fitz.open(pdf_path(exam, i)) for i in range(len(exam["files"]))]
-    os.makedirs(IMAGE_DIR, exist_ok=True)
+    subject = subject_of(exam)
+    image_dir = f"public/images/{subject}"
+    os.makedirs(image_dir, exist_ok=True)
     os.makedirs(CHECK_DIR, exist_ok=True)
 
     rows, images = [], []
@@ -97,16 +122,18 @@ def build(exam, retext=False):
 
     code = EXAM_CODE[exam["category"]]
     problems = check_exam(exam, rows, images)
-    contact_sheet(rows, images, f"{CHECK_DIR}/{exam['year']}_{code}.jpg")
-    label = f"{exam['year']} {exam['category']}"
+    prefix = "" if subject == DEFAULT_SUBJECT else f"{subject}_"
+    contact_sheet(rows, images, f"{CHECK_DIR}/{prefix}{exam['year']}_{code}.jpg")
+    label = f"{subject} {exam['year']} {exam['category']}"
     if problems:
         print(f"[실패] {label}: " + "; ".join(problems))
         return False
 
     for row, img in zip(rows, images):
-        save_jpeg(img, f"{IMAGE_DIR}/{exam['year']}_{code}_{row['일련']:02d}.jpg")
-    merged = store.merge_rows(store.load(), rows, retext=retext)
-    store.save(store.sort_and_number(merged))
+        save_jpeg(img, f"{image_dir}/{exam['year']}_{code}_{row['일련']:02d}.jpg")
+    path = store.data_path(subject)
+    merged = store.merge_rows(store.load(path), rows, retext=retext)
+    store.save(store.sort_and_number(merged), path)
     print(f"[통과] {label}: {len(rows)}문항")
     return True
 
@@ -118,9 +145,10 @@ def main():
     parser.add_argument("--all", action="store_true")
     parser.add_argument("--mode", help="--all 과 함께: text, ocr, manual 가운데 하나만")
     parser.add_argument("--retext", action="store_true")
+    parser.add_argument("--subject", default=DEFAULT_SUBJECT, help="과목 (기본 지리)")
     args = parser.parse_args()
 
-    exams = json.load(open("scripts/exams.json", encoding="utf-8"))
+    exams = [e for e in json.load(open("scripts/exams.json", encoding="utf-8")) if subject_of(e) == args.subject]
     if args.all:
         chosen = [e for e in exams if not args.mode or e["mode"] == args.mode]
     else:

@@ -11,10 +11,10 @@ EXAMS = [e for e in json.load(open("scripts/exams.json", encoding="utf-8")) if e
 
 
 def _path(exam):
-    return f"kice_organized/{exam['year']}/지리/{exam['files'][0]}"
+    return f"kice_organized/{exam['year']}/{exam.get('subject', '지리')}/{exam['files'][0]}"
 
 
-@pytest.mark.parametrize("exam", EXAMS, ids=lambda e: f"{e['year']}_{e['category']}")
+@pytest.mark.parametrize("exam", EXAMS, ids=lambda e: f"{e.get('subject', '지리')}_{e['year']}_{e['category']}")
 def test_count_and_total(exam):
     if not os.path.exists(_path(exam)):
         pytest.skip("원본 PDF가 이 컴퓨터에 없음")
@@ -28,7 +28,7 @@ def test_count_and_total(exam):
 
 
 def test_types_2026():
-    exam = next(e for e in EXAMS if e["year"] == 2026 and e["category"] == "전공A")
+    exam = next(e for e in EXAMS if e["year"] == 2026 and e["category"] == "전공A" and "subject" not in e)
     if not os.path.exists(_path(exam)):
         pytest.skip("원본 PDF가 이 컴퓨터에 없음")
     pages = read_text_pdf(_path(exam))

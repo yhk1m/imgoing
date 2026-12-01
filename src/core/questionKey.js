@@ -13,6 +13,15 @@ export function questionKey(item) {
   return keyOf(item.학년도, item.분류, item.일련);
 }
 
+/**
+ * 예시답안 시트에 쓰는 키. 지리는 처음부터 과목 없이 적어 왔으니 그대로 두고,
+ * 다른 과목은 앞에 과목 이름을 붙여 지리 답안과 섞이지 않게 한다 (예: 역사_2027_전공A_1).
+ */
+export function answerKey(subject, item) {
+  const key = questionKey(item);
+  return !subject || subject === '지리' ? key : `${subject}_${key}`;
+}
+
 /** 확장자를 뺀 그림 파일 이름 (예: 2026_a_09) */
 export function imageFileName(year, category, seq) {
   const code = EXAM_CODE[category] || 'x';

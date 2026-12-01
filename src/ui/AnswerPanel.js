@@ -1,6 +1,6 @@
 // © 2026 김용현
 // 문제 창 아래의 답안 패널: 정답 개념, 객관식 정답, 예시답안 목록, 답안 제보
-import { questionKey } from '../core/questionKey.js';
+import { answerKey } from '../core/questionKey.js';
 import { conceptsOf } from '../core/concepts.js';
 import { apiPost } from '../core/api.js';
 import { savedPassword } from '../core/AdminAuth.js';
@@ -20,8 +20,8 @@ function el(tag, className, text) {
  * item: 문항, answerStore: AnswerStore, adminMode: 관리자 모드인가
  * 돌려주는 값: 패널 요소. 문제 창이 그림 아래에 붙인다.
  */
-export function createAnswerPanel(item, answerStore, adminMode, rec) {
-  const key = questionKey(item);
+export function createAnswerPanel(item, answerStore, adminMode, rec, subject) {
+  const key = answerKey(subject, item);
   const panel = el('section', 'answer-panel');
 
   // 정답 개념

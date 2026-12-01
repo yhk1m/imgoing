@@ -1,7 +1,7 @@
 // © 2026 김용현
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { keyOf, questionKey, imageFileNameOf, findQuestion } from '../src/core/questionKey.js';
+import { keyOf, questionKey, answerKey, imageFileNameOf, findQuestion } from '../src/core/questionKey.js';
 
 const q = { 학년도: '2026', 분류: '전공A', 번호: '9', 일련: 9 };
 const q2014 = { 학년도: '2014', 분류: '전공A', 번호: '1', 일련: 16 };
@@ -26,4 +26,10 @@ test('findQuestion 은 글자와 숫자를 가리지 않고 찾는다', () => {
   assert.equal(findQuestion(data, '2014', '전공A', '16'), q2014);
   assert.equal(findQuestion(data, 2026, '전공A', 9), q);
   assert.equal(findQuestion(data, '2026', '전공B', 9), undefined);
+});
+
+test('answerKey: 지리는 그대로, 다른 과목은 과목 이름을 앞에 붙인다', () => {
+  const q = { 학년도: '2027', 분류: '전공A', 일련: 1 };
+  assert.equal(answerKey('지리', q), '2027_전공A_1');
+  assert.equal(answerKey('역사', q), '역사_2027_전공A_1');
 });
