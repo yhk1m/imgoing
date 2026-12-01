@@ -395,7 +395,7 @@ td.no-data span { display: block; }
 }
 .page-btn:disabled { color: var(--text-disabled); cursor: default; }
 
-.page-dots { padding: 0 var(--sp-1); color: var(--text-muted); }
+.page-dots { min-width: var(--btn-h-s); text-align: center; color: var(--text-muted); }   /* 단추와 같은 폭: 쪽을 옮겨도 줄 길이가 그대로 */
 
 .page-size-select {
   min-height: var(--btn-h-s) !important;
@@ -433,5 +433,5 @@ td.no-data span { display: block; }
 /* 휴대폰: 쪽 번호 단추를 한 줄에 */
 @media (max-width: 768px) {
   .pagination { flex-wrap: nowrap; gap: 2px; padding: var(--sp-3) var(--sp-2); }
-  .page-btn { min-width: 2.25rem; padding: 0 var(--sp-1); }
+  .page-btn, .page-dots { min-width: 2.25rem; padding: 0 var(--sp-1); }
 }

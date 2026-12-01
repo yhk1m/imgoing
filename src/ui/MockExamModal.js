@@ -7,6 +7,7 @@ import { conceptsOf } from '../core/concepts.js';
 import { CATEGORY_ORDER, TYPE_ORDER, SUBJECT_DIR, subjectLabel } from '../config.js';
 import { SUBJECT_NAMES, subAreasOf } from '../data/categories.js';
 import { icon } from './icons.js';
+import { pageWindow } from '../core/pageWindow.js';
 
 /*
   모의고사 만들기: 한 화면에서 과목을 오가며 문항을 고르고 PDF로 만든다.
@@ -370,13 +371,10 @@ function renderPagination(totalPages) {
   if (totalPages <= 1) { el.innerHTML = ''; return; }
   const p = state.page;
   let html = `<button class="me-page-btn" data-page="${p - 1}" aria-label="이전 쪽" ${p === 1 ? 'disabled' : ''}>${icon.chevronLeft()}</button>`;
-  const start = Math.max(1, p - 3);
-  const end = Math.min(totalPages, p + 3);
-  if (start > 1) html += `<button class="me-page-btn" data-page="1">1</button>${start > 2 ? '<span class="me-page-dots">...</span>' : ''}`;
-  for (let i = start; i <= end; i++) {
+  for (const i of pageWindow(p, totalPages)) {
+    if (i === null) { html += '<span class="me-page-dots">...</span>'; continue; }
     html += `<button class="me-page-btn${i === p ? ' active' : ''}" data-page="${i}"${i === p ? ' aria-current="page"' : ''}>${i}</button>`;
   }
-  if (end < totalPages) html += `${end < totalPages - 1 ? '<span class="me-page-dots">...</span>' : ''}<button class="me-page-btn" data-page="${totalPages}">${totalPages}</button>`;
   html += `<button class="me-page-btn" data-page="${p + 1}" aria-label="다음 쪽" ${p === totalPages ? 'disabled' : ''}>${icon.chevronRight()}</button>`;
   el.innerHTML = html;
 }

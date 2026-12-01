@@ -1,4 +1,5 @@
 import { icon } from './icons.js';
+import { pageWindow } from '../core/pageWindow.js';
 
 export class Pagination {
   constructor(defaultSize = 20) {
@@ -55,23 +56,10 @@ export class Pagination {
     // Previous
     buttons += `<button class="page-btn" data-page="prev" aria-label="이전 쪽" ${this.currentPage === 1 ? 'disabled' : ''}>${icon.chevronLeft()}</button>`;
 
-    // Page numbers (show max 7 around current)
-    const start = Math.max(1, this.currentPage - 3);
-    const end = Math.min(pages, this.currentPage + 3);
-
-    if (start > 1) {
-      buttons += `<button class="page-btn" data-page="1">1</button>`;
-      if (start > 2) buttons += `<span class="page-dots">...</span>`;
-    }
-
-    for (let i = start; i <= end; i++) {
-      const active = i === this.currentPage ? ' active' : '';
-      buttons += `<button class="page-btn${active}" data-page="${i}">${i}</button>`;
-    }
-
-    if (end < pages) {
-      if (end < pages - 1) buttons += `<span class="page-dots">...</span>`;
-      buttons += `<button class="page-btn" data-page="${pages}">${pages}</button>`;
+    for (const i of pageWindow(this.currentPage, pages)) {
+      if (i === null) { buttons += `<span class="page-dots">...</span>`; continue; }
+      const on = i === this.currentPage;
+      buttons += `<button class="page-btn${on ? ' active' : ''}" data-page="${i}"${on ? ' aria-current="page"' : ''}>${i}</button>`;
     }
 
     // Next
