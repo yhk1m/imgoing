@@ -404,7 +404,7 @@ function renderFooter() {
 function getQuestionImageUrl(q) {
   const fileName = imageFileNameOf(q);
   const dir = SUBJECT_DIR[q._subject] || q._subject;
-  return `${import.meta.env.BASE_URL}images/${encodeURIComponent(dir)}/${fileName}.jpg`;
+  return `${import.meta.env.BASE_URL}images/${encodeURIComponent(dir)}/${fileName}.webp`;
 }
 
 /** 고른 문항을 PDF에 들어갈 순서대로 */

@@ -9,7 +9,7 @@ INK_LEVEL = 235      # 이보다 어두우면 잉크로 본다
 MIN_INK_ROWS = 6     # 잉크가 든 줄이 이보다 적은 조각은 빈 조각으로 버린다
 MARGIN = 16          # 위아래에 남기는 흰 여백(px)
 GAP = 14             # 조각 사이 여백(px)
-JPEG_QUALITY = 80
+WEBP_QUALITY = 80
 
 
 def _trim_rows(img):
@@ -73,5 +73,5 @@ def trim_trailing_bits(img, min_gap=120, max_height=90):
     return img.crop((0, 0, img.width, end))
 
 
-def save_jpeg(img, path):
-    img.save(path, format="JPEG", quality=JPEG_QUALITY, optimize=True)
+def save_webp(img, path):
+    img.convert("RGB").save(path, format="WEBP", quality=WEBP_QUALITY, method=6)

@@ -19,7 +19,7 @@ from kice import store                                           # noqa: E402
 from kice.check import check_exam, contact_sheet                 # noqa: E402
 from kice.parse_text import parse_question                       # noqa: E402
 from kice.read_pages import read_text_pdf, read_scan_pdf         # noqa: E402
-from kice.render import render_question, save_jpeg, trim_trailing_bits               # noqa: E402
+from kice.render import render_question, save_webp, trim_trailing_bits               # noqa: E402
 from kice.split_questions import split_questions, lines_in, body_rect_of   # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -153,7 +153,7 @@ def build(exam, retext=False):
         return False
 
     for row, img in zip(rows, images):
-        save_jpeg(img, f"{image_dir}/{exam['year']}_{code}_{row['일련']:02d}.jpg")
+        save_webp(img, f"{image_dir}/{exam['year']}_{code}_{row['일련']:02d}.webp")
     path = store.data_path(subject)
     merged = store.merge_rows(store.load(path), rows, retext=retext)
     store.save(store.sort_and_number(merged), path)

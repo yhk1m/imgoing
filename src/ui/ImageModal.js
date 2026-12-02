@@ -150,14 +150,14 @@ function _showCurrent(subject, year, category, seq) {
         <div class="modal-error">
           <strong>이 문제의 그림이 아직 없어요</strong>
           <span>오류 제보로 알려 주시면 채워 넣을게요.</span>
-          <small>images/${dir}/${fileName}.jpg</small>
+          <small>images/${dir}/${fileName}.webp</small>
         </div>
       `;
     };
     pngImg.src = `${basePath}/${encodeURIComponent(fileName)}.png`;
   };
 
-  img.src = `${basePath}/${encodeURIComponent(fileName)}.jpg`;
+  img.src = `${basePath}/${encodeURIComponent(fileName)}.webp`;
 }
 
 function navigate(dir) {

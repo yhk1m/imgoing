@@ -317,7 +317,7 @@ function loadAndProcessImage(question, newNumber) {
       resolve(pieces);
     };
 
-    // Try .jpg first, then .png, then create placeholder
+    // Try .webp first, then .png, then create placeholder
     img.onload = () => processImage(img);
     img.onerror = () => {
       const img2 = new Image();
@@ -339,7 +339,7 @@ function loadAndProcessImage(question, newNumber) {
       };
       img2.src = `${basePath}/${encodeURIComponent(fileName)}.png`;
     };
-    img.src = `${basePath}/${encodeURIComponent(fileName)}.jpg`;
+    img.src = `${basePath}/${encodeURIComponent(fileName)}.webp`;
   });
 }
 
