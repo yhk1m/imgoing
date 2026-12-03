@@ -22,6 +22,9 @@ def test_count_and_total(exam):
     questions = split_questions(pages)
     rows = [parse_question(lines_in(pages, q["fragments"]), exam["category"], q["section"], exam.get("default_score"))
             for q in questions]
+    # 정답표 배점으로 바로잡는 시험(score_overrides)은 build_exam.py 처럼 그 값을 쓴다
+    for q, r in zip(questions, rows):
+        r["배점"] = (exam.get("score_overrides") or {}).get(str(q["seq"]), r["배점"])
     assert len(rows) == exam["count"]
     assert all(r["발문"] and r["배점"] for r in rows)
     assert sum(float(r["배점"]) for r in rows) == exam["total"]

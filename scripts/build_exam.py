@@ -41,22 +41,27 @@ def build_auto(exam):
     """text, ocr 방식: 번호 닻으로 나눈다. (문항 목록, 쪽 목록) 을 돌려준다."""
     if exam["mode"] == "ocr":
         pages = read_scan_pdf(pdf_path(exam))
-        questions = split_questions(pages, anchor_tol=12.0)
+        questions = split_questions(pages, anchor_tol=12.0, pad=exam.get("anchor_pad", 5.0))
     else:
         pages = read_text_pdf(pdf_path(exam))
-        questions = split_questions(pages)
+        questions = split_questions(pages, pad=exam.get("anchor_pad", 5.0))
     for seq, fragments in (exam.get("overrides") or {}).items():
         target = next(q for q in questions if q["seq"] == int(seq))
         target["fragments"] = [_fragment(f, [pages]) for f in fragments]
     # 묶음 머리(「[14~15] 자료를 읽고」)를 문항 번호로 잘못 잡은 닻: 그 조각을 다음 문항 앞에 붙이고 지운다.
     # 일련은 다시 매기고, 1차처럼 번호가 이어지는 시험은 번호도 일련으로 맞춘다.
+    # merge_prev: 단 넘김 같은 조각을 새 문항으로 잘못 잡은 닻. 그 조각을 앞 문항 뒤에 붙인다 (2026-12-03 수학 2012 1차)
     merge = set(exam.get("merge_next") or [])
-    if merge:
+    merge_prev = set(exam.get("merge_prev") or [])
+    if merge or merge_prev:
         kept = []
         carry = []
         for q in questions:
             if q["seq"] in merge:
                 carry = q["fragments"]
+                continue
+            if q["seq"] in merge_prev and kept:
+                kept[-1]["fragments"] += q["fragments"]
                 continue
             q["fragments"] = carry + q["fragments"]
             carry = []
@@ -77,7 +82,7 @@ def build_manual(exam):
     for seq, q in enumerate(exam["questions"], 1):
         fragments = [_fragment(f, page_sets) for f in q["fragments"]]
         if exam.get("trim_to_text") and not exam.get("scan"):   # 스캔본은 OCR 글줄이 모자라 그림으로 뗀다(아래 build)
-            fragments = [_trim_to_text(f, page_sets) for f in fragments]
+            fragments = [_trim_to_text(f, page_sets, exam.get("trim_margin", 8)) for f in fragments]
         questions.append({"seq": seq, "number": q["number"], "section": None, "score": q.get("score"),
                           "fragments": fragments})
     return questions, page_sets
@@ -86,7 +91,7 @@ def build_manual(exam):
 FOOTER_RE = re.compile(r"수\s*고\s*하\s*셨|면\s*중|평\s*가\s*원")
 
 
-def _trim_to_text(frag, page_sets):
+def _trim_to_text(frag, page_sets, margin=8):
     """쪽 하나를 통째로 지정한 2차 문항: 마지막 글줄 아래에서 자른다.
     「수고하셨습니다」, 쪽 꼬리말, 쪽 아래쪽 8% 안의 줄은 글줄로 치지 않는다."""
     page = page_sets[frag.get("file", 0)][frag["page"]]
@@ -96,7 +101,8 @@ def _trim_to_text(frag, page_sets):
           if l["y0"] < limit and not FOOTER_RE.search(l["text"])]
     if not ys:
         return frag
-    return {**frag, "rect": (x0, y0, x1, min(y1, max(ys) + 8))}
+    # margin: 마지막 글줄 아래로 남기는 여백. 글 상자 아래 테두리가 잘리면 exams.json 의 trim_margin 으로 늘린다
+    return {**frag, "rect": (x0, y0, x1, min(y1, max(ys) + margin))}
 
 
 def _fragment(spec, page_sets):

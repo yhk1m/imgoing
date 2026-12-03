@@ -47,6 +47,10 @@ def parse_question(lines, category, section=None, default_score=None):
     else:
         head = _join([l for l in lines[:SCORE_SCAN_LINES] if l["size"] >= SCORE_MIN_SIZE])
         m = SCORE_RE.search(head)
+        # 수학 전공은 수식 조각이 줄마다 갈라져 배점이 앞 12줄 밖에 있다. 기본 배점이 없는 시험만 문항 전체에서 찾는다 (2026-12-03).
+        # 1차는 선지나 자료 속 「[3점]」 같은 글을 잘못 잡을 수 있어 기본 배점을 쓴다.
+        if not m and default_score is None:
+            m = SCORE_RE.search(_join([l for l in lines if l["size"] >= SCORE_MIN_SIZE]))
         if m:
             score = m.group(1) or m.group(2)
         elif default_score is not None:

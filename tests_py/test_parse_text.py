@@ -110,3 +110,12 @@ def test_english_points_score_on_own_line():
     r = parse_question(lines, "전공B")
     assert r["배점"] == "4" and r["유형"] == "서술형"
     assert r["문항내용"] == "WHEN THEY MET, fifteen years ago,"
+
+
+def test_score_after_many_formula_lines():
+    # 수학: 수식 조각이 줄마다 갈라져 배점이 12줄 뒤에 나온다 (2026-12-03)
+    lines = [L(88, 143, "3. 서로 독립인 두 연속확률변수 , 의 적률생성함수가", 13.2)]
+    lines += [L(200, 170 + 20 * i, "", 12.0) for i in range(14)]
+    lines += [L(88, 470, "이다. 기댓값과 분산의 값을 구하여 순서대로 쓰시오. [2점]", 13.2)]
+    r = parse_question(lines, "전공A")
+    assert r["배점"] == "2"

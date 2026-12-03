@@ -73,7 +73,7 @@ def _slot_rect(page, col, y_top, y_bottom):
     return (COL_X[col][0] * sx, y_top, COL_X[col][1] * sx, y_bottom)
 
 
-def split_questions(pages, anchor_tol=ANCHOR_TOL):
+def split_questions(pages, anchor_tol=ANCHOR_TOL, pad=PAD):
     """[{seq, number, section, fragments:[{page, rect:(x0,y0,x1,y1)}]}] 를 돌려준다.
     한 문항은 닻에서 다음 닻, 구획 제목, 멈춤 줄 가운데 먼저 오는 것 바로 앞까지다.
     그 사이에 단이나 쪽이 바뀌면 조각이 여러 개가 된다."""
@@ -90,13 +90,14 @@ def split_questions(pages, anchor_tol=ANCHOR_TOL):
         end = marks[i + 1] if i + 1 < len(marks) else None
         fragments = []
         slot = (mark["page"], mark["col"])
-        y_top = mark["y"] - PAD
+        # pad: 번호 줄 위로 남기는 여백. 수학은 첫 줄 분수, 행렬이 번호보다 위로 솟아 exams.json 의 anchor_pad 로 넓힌다
+        y_top = mark["y"] - pad
         while True:
             page = by_index[slot[0]]
             sy = page["height"] / BASE_H
             body_top, body_bottom = body_top_of(page), BODY_BOTTOM * sy
             if end and (end["page"], end["col"]) == slot:
-                y_bottom = end["y"] - PAD
+                y_bottom = end["y"] - pad
                 done = True
             else:
                 y_bottom = body_bottom

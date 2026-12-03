@@ -23,13 +23,18 @@ def check_exam(exam, rows, images):
         if img is None:
             problems.append(f"{name}: 그림이 비어 있음")
             continue
-        if img.height < MIN_HEIGHT or img.height > MAX_HEIGHT:
+        # 수학의 한 줄 문항(「극한값을 구하시오. [2점]」)은 150px보다 낮다. 그런 회는 exams.json 에 min_height 를 둔다
+        if img.height < exam.get("min_height", MIN_HEIGHT) or img.height > MAX_HEIGHT:
             problems.append(f"{name}: 그림 높이 {img.height}px")
         if not row["발문"] and exam.get("mode") != "ocr":   # 스캔본 발문은 그림을 보고 손으로 적는다
             problems.append(f"{name}: 발문 없음")
         if not row["배점"]:
             problems.append(f"{name}: 배점 없음")
-        problems.extend(f"{name}: {msg}" for msg in completeness_problems(row, ocr=exam.get("mode") == "ocr"))
+        msgs = completeness_problems(row, ocr=exam.get("mode") == "ocr")
+        # 원본 작성 방법이 마침표 없이 끝나는 문항(눈으로 확인함)은 exams.json 의 write_end_ok 에 일련을 둔다
+        if row["일련"] in exam.get("write_end_ok", []):
+            msgs = [m for m in msgs if not m.startswith("작성 방법 마지막")]
+        problems.extend(f"{name}: {m}" for m in msgs)
     return problems
 
 
