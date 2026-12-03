@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { pageWindow } from '../core/pageWindow.js';
+import { pageWindow, PAGE_SLOTS } from '../core/pageWindow.js';
 
 export class Pagination {
   constructor(defaultSize = 20) {
@@ -53,6 +53,11 @@ export class Pagination {
     const pages = this.totalPages;
     let buttons = '';
 
+    // 첫 쪽, 마지막 쪽: 화살표 대신 쪽 번호를 적은 단추. 쪽 창보다 쪽이 많을 때만, 늘 같은 자리에 (2026-12-03 사용자 요청)
+    const ends = pages > PAGE_SLOTS;
+    const endBtn = (n, label) => `<button class="page-btn page-end num" data-page="${n}" aria-label="${label} (${n}쪽)" ${this.currentPage === n ? 'disabled' : ''}>${n}</button>`;
+    if (ends) buttons += endBtn(1, '첫 쪽');
+
     // Previous
     buttons += `<button class="page-btn" data-page="prev" aria-label="이전 쪽" ${this.currentPage === 1 ? 'disabled' : ''}>${icon.chevronLeft()}</button>`;
 
@@ -63,6 +68,7 @@ export class Pagination {
 
     // Next
     buttons += `<button class="page-btn" data-page="next" aria-label="다음 쪽" ${this.currentPage === pages ? 'disabled' : ''}>${icon.chevronRight()}</button>`;
+    if (ends) buttons += endBtn(pages, '마지막 쪽');
 
     return `<div class="pagination">${buttons}</div>`;
   }

@@ -30,7 +30,8 @@ export function renderSubjectMenuButton(subjects, activeId) {
   `;
 }
 
-/** 휴대폰: 왼쪽에서 나오는 과목 목록. 대분류 이름 아래에 과목을 묶는다. */
+/** 휴대폰: 왼쪽에서 나오는 과목 목록. 대분류 이름 아래에 과목을 묶는다.
+ *  과목이 하나뿐인 대분류(수학, 영어)는 이름 없이 과목만 둔다 (2026-12-03 사용자 요청) */
 export function renderSubjectSheet(subjects, activeId) {
   const groups = [];
   for (const s of subjects) {
@@ -48,7 +49,7 @@ export function renderSubjectSheet(subjects, activeId) {
       <div class="subject-sheet-body">
         ${groups.map(g => `
           <div class="subject-group">
-            <div class="subject-group-name">${g.name}</div>
+            ${g.items.length > 1 ? `<div class="subject-group-name">${g.name}</div>` : ''}
             ${g.items.map(s => `
               <button type="button" class="subject-item${s.id === activeId ? ' active' : ''}" data-subject="${s.id}" aria-current="${s.id === activeId}">
                 <span>${s.label}</span>${icon.check(18)}

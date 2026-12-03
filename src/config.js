@@ -23,7 +23,7 @@ export const API_URL = 'https://script.google.com/macros/s/AKfycbzWWtSoxj4GDc0-C
 
 /** 관리자 모드 위 막대의 「스프레드시트」 단추가 여는 주소(예시답안 시트). 비어 있으면 단추를 숨긴다.
  *  시트는 공유를 끈 채(소유자만) 둔다. 주소가 사이트 코드에 보여도 남은 열 수 없다. */
-export const SHEET_URL = '';
+export const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1d320Ek3j_OkwFnnbYsFNMHfU_UcEGelQEYyeIkFxzi8/edit';
 
 /** 과목 → 그림 폴더 이름 (public/images/{폴더}) */
 export const SUBJECT_DIR = { '지리': '지리', '역사': '역사', '일반사회': '일반사회', '도덕윤리': '도덕윤리', '영어': '영어', '수학': '수학' };

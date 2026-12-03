@@ -19,7 +19,7 @@ from kice import store                                           # noqa: E402
 from kice.check import check_exam, contact_sheet                 # noqa: E402
 from kice.parse_text import parse_question                       # noqa: E402
 from kice.read_pages import read_text_pdf, read_scan_pdf         # noqa: E402
-from kice.render import render_question, save_webp, trim_trailing_bits               # noqa: E402
+from kice.render import render_question, save_webp, trim_leading_rule, trim_trailing_bits               # noqa: E402
 from kice.split_questions import split_questions, lines_in, body_rect_of   # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -147,6 +147,8 @@ def build(exam, retext=False):
         img = render_question(docs, q["fragments"])
         if exam.get("trim_to_text") and exam.get("scan") and img is not None:
             img = trim_trailing_bits(img)   # 스캔본은 OCR 글로 꼬리말을 못 가려서 그림으로 뗀다
+        if exam.get("anchor_pad") and img is not None:
+            img = trim_leading_rule(img)    # 위 여백을 넓히면 머리 구분선이나 앞 상자 밑변이 딸려 온다
         images.append(img)
 
     code = EXAM_CODE[exam["category"]]

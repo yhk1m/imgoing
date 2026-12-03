@@ -73,5 +73,23 @@ def trim_trailing_bits(img, min_gap=120, max_height=90):
     return img.crop((0, 0, img.width, end))
 
 
+def trim_leading_rule(img, limit=40, cover=0.5):
+    """문항 위 여백에 딸려 온 가로줄(머리 구분선, 앞 상자 밑변)을 떼어 낸다.
+    맨 위 limit 줄 안에 너비 cover 이상 덮는 어두운 줄이 있으면 그 줄과 이어진 잉크 아래에서 새로 시작한다."""
+    gray = np.asarray(img.convert("L"))
+    ink = gray < INK_LEVEL
+    wide = np.where((gray[:limit] < 128).sum(axis=1) > img.width * cover)[0]
+    if len(wide) == 0:
+        return img
+    y = int(wide[-1]) + 1
+    while y < img.height and ink[y].any():      # 상자 둥근 모서리처럼 줄에 붙은 잉크
+        y += 1
+    rows = np.where(ink[y:].sum(axis=1) > 0)[0]
+    if len(rows) == 0:
+        return img
+    top = max(y + int(rows[0]) - MARGIN, y)
+    return img.crop((0, top, img.width, img.height))
+
+
 def save_webp(img, path):
     img.convert("RGB").save(path, format="WEBP", quality=WEBP_QUALITY, method=6)
