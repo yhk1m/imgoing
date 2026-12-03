@@ -30,8 +30,9 @@ export function renderSubjectMenuButton(subjects, activeId) {
   `;
 }
 
-/** 휴대폰: 왼쪽에서 나오는 과목 목록. 대분류 이름 아래에 과목을 묶는다.
- *  과목이 하나뿐인 대분류(수학, 영어)는 이름 없이 과목만 둔다 (2026-12-03 사용자 요청) */
+/** 휴대폰: 왼쪽에서 나오는 과목 목록.
+ *  과목이 여럿인 교과군(사회과)은 과목과 같은 모양의 줄에 아래 화살표를 달고, 누르면 그 아래 과목이 펼쳐진다.
+ *  지금 과목이 든 교과군은 펼쳐 둔다. 과목이 하나뿐인 교과군(수학, 영어)은 과목만 둔다 (2026-12-03 사용자 요청) */
 export function renderSubjectSheet(subjects, activeId) {
   const groups = [];
   for (const s of subjects) {
@@ -39,6 +40,23 @@ export function renderSubjectSheet(subjects, activeId) {
     if (!g) groups.push(g = { name: s.group, items: [] });
     g.items.push(s);
   }
+  const item = (s, nested) => `
+              <button type="button" class="subject-item${nested ? ' nested' : ''}${s.id === activeId ? ' active' : ''}" data-subject="${s.id}" aria-current="${s.id === activeId}">
+                <span>${s.label}</span>${icon.check(18)}
+              </button>`;
+  const body = groups.map((g, i) => {
+    if (g.items.length === 1) return item(g.items[0], false);
+    const open = g.items.some(s => s.id === activeId);
+    const id = `subjectGroup${i}`;
+    return `
+          <div class="subject-group">
+            <button type="button" class="subject-item subject-group-toggle" aria-expanded="${open}" aria-controls="${id}">
+              <span>${g.name}</span>${icon.chevronDown(18)}
+            </button>
+            <div class="subject-group-items" id="${id}"${open ? '' : ' hidden'}>${g.items.map(s => item(s, true)).join('')}
+            </div>
+          </div>`;
+  }).join('');
   return `
     <div class="subject-sheet-backdrop" id="subjectSheetBackdrop" hidden></div>
     <aside class="subject-sheet" id="subjectSheet" role="dialog" aria-modal="true" aria-labelledby="subjectSheetTitle" hidden>
@@ -46,15 +64,7 @@ export function renderSubjectSheet(subjects, activeId) {
         <h2 id="subjectSheetTitle">과목 고르기</h2>
         <button type="button" class="subject-sheet-close" id="subjectSheetClose" aria-label="닫기">${icon.close(20)}</button>
       </div>
-      <div class="subject-sheet-body">
-        ${groups.map(g => `
-          <div class="subject-group">
-            ${g.items.length > 1 ? `<div class="subject-group-name">${g.name}</div>` : ''}
-            ${g.items.map(s => `
-              <button type="button" class="subject-item${s.id === activeId ? ' active' : ''}" data-subject="${s.id}" aria-current="${s.id === activeId}">
-                <span>${s.label}</span>${icon.check(18)}
-              </button>`).join('')}
-          </div>`).join('')}
+      <div class="subject-sheet-body">${body}
       </div>
     </aside>
   `;
@@ -90,6 +100,13 @@ export function bindSubjectNav(onSwitch) {
   document.getElementById('subjectSheetClose').addEventListener('click', closeSheet);
   document.getElementById('subjectSheetBackdrop').addEventListener('click', closeSheet);
   document.getElementById('subjectSheet').addEventListener('click', e => {
+    const toggle = e.target.closest('.subject-group-toggle');
+    if (toggle) {
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
+      toggle.setAttribute('aria-expanded', String(open));
+      document.getElementById(toggle.getAttribute('aria-controls')).hidden = !open;
+      return;
+    }
     const item = e.target.closest('.subject-item');
     if (!item) return;
     closeSheet();

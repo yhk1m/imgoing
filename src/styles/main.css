@@ -132,14 +132,11 @@ body { min-height: 100vh; }
   padding: 0 var(--sp-3) var(--sp-6);
 }
 
-.subject-group + .subject-group { margin-top: var(--sp-3); }
-
-.subject-group-name {
-  padding: var(--sp-2) var(--sp-2) var(--sp-1);
-  font-size: var(--fs-small);
-  font-weight: var(--fw-semibold);
-  color: var(--text-muted);
-}
+/* 교과군(사회과): 과목과 같은 줄 모양, 아래 화살표로 펼친다 */
+.subject-item.subject-group-toggle .icon { visibility: visible; color: var(--text-muted); transition: transform var(--dur-fast) var(--ease); }
+.subject-item.subject-group-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.subject-group-items[hidden] { display: none; }
+.subject-item.nested { padding-left: var(--sp-6); }
 
 .subject-item {
   width: 100%;
