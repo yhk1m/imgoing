@@ -1,6 +1,7 @@
 // © 2026 김용현
 import { keyOf, questionKey, answerKey } from '../core/questionKey.js';
 import { conceptsOf } from '../core/concepts.js';
+import { confirmedView } from '../core/confirmedAnswer.js';
 import { icon } from './icons.js';
 import { recencyBadgeHtml } from './recencyBadge.js';
 import { favoriteButtonHtml } from './favoriteButton.js';
@@ -74,22 +75,26 @@ export function renderTableRows(data, currentSubject, devMode, editStore, answer
     const longCell = field =>
       `<td class="cell-expandable${editedClass(field)}" data-edit-key="${editKey}_${field}"><div class="cell-text">${keepBracket(escapeHtml(valueOf(item, field)))}</div>${editBtn(field)}${resetBtn(field)}<button class="btn-expand">더보기</button></td>`;
 
-    const concepts = conceptsOf(valueOf(item, '정답개념'));
+    const answers = answerStore && answerStore.status === 'ready' ? answerStore.answersFor(answerKey(currentSubject, item)) : [];
+    const view = confirmedView(item, answers, conceptsOf(valueOf(item, '정답개념')));
     const rec = (recency && recency.get(questionKey(item))) || { state: 'none', overlaps: [], unverified: false };
-    const overlapOf = new Map(rec.overlaps.map(o => [o.concept, o.years]));
-    const conceptChips = concepts.map(c => {
+    const overlapOf = new Map(view.by ? [] : rec.overlaps.map(o => [o.concept, o.years]));
+    const conceptChips = view.concepts.map(c => {
       const years = overlapOf.get(c);
       return years
         ? `<span class="concept-chip concept-recent" title="${escapeHtml(years.join(', '))}학년도에 답으로 나왔어요">${escapeHtml(c)}</span>`
         : `<span class="concept-chip">${escapeHtml(c)}</span>`;
     }).join('');
     const recencyBadge = recencyBadgeHtml(rec);
-    const unverified = item.개념검수 ? '' : ' concept-unverified';
+    const unverified = view.verified ? '' : ' concept-unverified';
     const typeValue = String(valueOf(item, '유형') || '');
-    const answerCount = answerStore ? answerStore.countFor(answerKey(currentSubject, item)) : 0;
-    const answerBadge = answerCount > 0
-      ? `<span class="answer-count" title="예시답안 ${answerCount}개">답안 <span class="num">${answerCount}</span></span>`
+    const answerCount = answers.length;
+    // 예시답안 수: 보기 단추 오른쪽 위의 작은 숫자 (기입형 답이 칩이 된 문항은 세지 않는다)
+    const shownAnswers = view.showList ? answerCount : 0;
+    const answerBadge = shownAnswers > 0
+      ? `<span class="answer-count num" aria-hidden="true">${shownAnswers}</span>`
       : '';
+    const viewLabel = `${safeYear} ${safeCat} ${safeNum}번 문제 보기${shownAnswers > 0 ? `, 예시답안 ${shownAnswers}개` : ''}`;
 
     return `
       <tr class="q-row" ${rowAttrs}>
@@ -103,9 +108,9 @@ export function renderTableRows(data, currentSubject, devMode, editStore, answer
         ${longCell('발문')}
         ${longCell('문항내용')}
         ${longCell('작성방법')}
-        <td class="concept-cell${unverified}${editedClass('정답개념')}" data-edit-key="${editKey}_정답개념" ${item.개념검수 ? '' : 'title="아직 검수하지 않은 정답 개념이에요"'}>${conceptChips}${editBtn('정답개념')}${resetBtn('정답개념')}</td>
+        <td class="concept-cell${unverified}${editedClass('정답개념')}" data-edit-key="${editKey}_정답개념" ${view.verified ? '' : 'title="아직 검수하지 않은 정답 개념이에요"'}>${conceptChips}${editBtn('정답개념')}${resetBtn('정답개념')}</td>
         <td class="recency-cell">${recencyBadge}</td>
-        <td class="view-cell">${favorites ? favoriteButtonHtml(favorites.keyOf(item), favorites.has(item)) : ''}<button class="btn-view" ${rowAttrs} aria-label="${safeYear} ${safeCat} ${safeNum}번 문제 보기">${icon.image()}보기</button>${answerBadge}</td>
+        <td class="view-cell">${favorites ? favoriteButtonHtml(favorites.keyOf(item), favorites.has(item)) : ''}<button class="btn-view" ${rowAttrs} aria-label="${viewLabel}"${shownAnswers > 0 ? ` title="예시답안 ${shownAnswers}개"` : ''}>${icon.image()}보기${answerBadge}</button></td>
       </tr>
     `;
   }).join('');

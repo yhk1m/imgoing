@@ -21,8 +21,12 @@ export const REPORT_URL = 'https://cafe.naver.com/imgoingbgnlkr';
 /** 예시답안, 방문자 수, 관리자 확인을 맡는 Apps Script 주소. 계획 3에서 채운다. 비어 있으면 그 기능은 조용히 꺼진다. */
 export const API_URL = 'https://script.google.com/macros/s/AKfycbzWWtSoxj4GDc0-CJxiQTx3q43ztYT9EB0q7Dk3XQ22jCExeZr3l-vkNKTcH_ST9pRC/exec';
 
+/** 관리자 모드 위 막대의 「스프레드시트」 단추가 여는 주소(예시답안 시트). 비어 있으면 단추를 숨긴다.
+ *  시트는 공유를 끈 채(소유자만) 둔다. 주소가 사이트 코드에 보여도 남은 열 수 없다. */
+export const SHEET_URL = '';
+
 /** 과목 → 그림 폴더 이름 (public/images/{폴더}) */
-export const SUBJECT_DIR = { '지리': '지리', '역사': '역사', '일반사회': '일반사회', '도덕윤리': '도덕윤리', '영어': '영어' };
+export const SUBJECT_DIR = { '지리': '지리', '역사': '역사', '일반사회': '일반사회', '도덕윤리': '도덕윤리', '영어': '영어', '수학': '수학' };
 
 /** 과목 → 화면에 보이는 이름. id(파일, 폴더, 예시답안 키)와 다를 때만 적는다. 정식 과목명은 「도덕·윤리」(2026-12-02 사용자 요청) */
 export const SUBJECT_LABEL = { '도덕윤리': '도덕·윤리' };

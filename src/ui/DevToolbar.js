@@ -1,3 +1,5 @@
+import { SHEET_URL } from '../config.js';
+
 export function renderDevToolbar() {
   return `
     <div class="dev-toolbar" id="devToolbar">
@@ -7,6 +9,7 @@ export function renderDevToolbar() {
         <span class="dev-edit-count" id="devEditCount"></span>
       </div>
       <div class="dev-toolbar-right">
+        ${SHEET_URL ? `<a class="dev-btn" href="${SHEET_URL}" target="_blank" rel="noopener">스프레드시트</a>` : ''}
         <button class="dev-btn" id="devExport">내보내기</button>
         <button class="dev-btn" id="devImport">가져오기</button>
         <input type="file" id="devImportFile" accept=".json" style="display:none">

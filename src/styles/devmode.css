@@ -52,6 +52,8 @@
   transition: background 0.15s;
 }
 
+a.dev-btn { display: inline-flex; align-items: center; text-decoration: none; }
+
 .dev-btn:hover {
   background: rgba(255, 255, 255, 0.25);
 }

@@ -224,13 +224,23 @@ th.desc .th-sort .icon path { d: path("m7 15 5 5 5-5"); }
   }
 }
 
-/* 예시답안 개수 */
+/* 예시답안 개수: 보기 단추 오른쪽 위의 작은 숫자 */
+.btn-view { position: relative; }
 .answer-count {
-  display: inline-block;
-  margin-left: 6px;
-  color: var(--text-muted);
-  font-size: var(--fs-small);
-  white-space: nowrap;
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--text-strong);
+  color: var(--surface);
+  font-size: 11px;
+  font-weight: var(--fw-bold);
+  line-height: 16px;
+  text-align: center;
+  pointer-events: none;
 }
 
 /* 3개년 표시: 두 꼬리표는 색만이 아니라 채움과 테두리로도 구분된다 */

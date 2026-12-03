@@ -1,12 +1,13 @@
 // © 2026 김용현
 // 문제 창 아래의 답안 패널: 정답 개념, 객관식 정답, 예시답안 목록, 답안 제보
 import { answerKey } from '../core/questionKey.js';
-import { conceptsOf } from '../core/concepts.js';
+import { confirmedView } from '../core/confirmedAnswer.js';
 import { apiPost } from '../core/api.js';
 import { savedPassword } from '../core/AdminAuth.js';
 import { SITE } from '../config.js';
 
 const MAX_NAME = 20;
+const MAKER_NAME = SITE.maker.split(' ').pop();
 const MAX_CONTENT = 2000;
 
 function el(tag, className, text) {
@@ -24,17 +25,23 @@ export function createAnswerPanel(item, answerStore, adminMode, rec, subject) {
   const key = answerKey(subject, item);
   const panel = el('section', 'answer-panel');
 
-  // 정답 개념
-  const concepts = conceptsOf(item.정답개념);
-  if (concepts.length > 0) {
+  // 정답 개념: 승인된 답안이 있으면 실선, 기입형의 짧은 답은 그 답이 칩이 된다 (답안을 받은 뒤 다시 그린다)
+  const conceptSlot = el('div');
+  panel.appendChild(conceptSlot);
+  const renderConcepts = () => {
+    conceptSlot.textContent = '';
+    const view = confirmedView(item, answerStore.status === 'ready' ? answerStore.answersFor(key) : []);
+    if (view.concepts.length === 0) return;
     const row = el('div', 'answer-row');
     row.appendChild(el('span', 'answer-label', '정답 개념'));
-    const chips = el('span', item.개념검수 ? 'answer-chips' : 'answer-chips concept-unverified');
-    concepts.forEach(c => chips.appendChild(el('span', 'concept-chip', c)));
+    const chips = el('span', view.verified ? 'answer-chips' : 'answer-chips concept-unverified');
+    view.concepts.forEach(c => chips.appendChild(el('span', 'concept-chip', c)));
     row.appendChild(chips);
-    if (!item.개념검수) row.appendChild(el('span', 'answer-note', '아직 검수하지 않았어요'));
-    panel.appendChild(row);
-  }
+    // 관리자가 쓴 답은 「확인」, 방문자가 제보해 승인된 답은 「제보」
+    if (view.by) row.appendChild(el('span', 'answer-note', view.by === MAKER_NAME ? `${view.by} 확인` : `${view.by} 제보`));
+    else if (!view.verified) row.appendChild(el('span', 'answer-note', '아직 검수하지 않았어요'));
+    conceptSlot.appendChild(row);
+  };
 
   // 3개년 표시
   if (rec && rec.state !== 'none') {
@@ -58,13 +65,21 @@ export function createAnswerPanel(item, answerStore, adminMode, rec, subject) {
   }
 
   // 예시답안 목록
-  const listTitle = el('h3', 'answer-title', '예시답안');
+  const listTitle = el('h3', 'answer-label answer-title', '예시답안');
   panel.appendChild(listTitle);
   const list = el('div', 'answer-list');
   panel.appendChild(list);
 
   const renderList = () => {
+    renderConcepts();
     list.textContent = '';
+    // 기입형의 짧은 답이 정답 개념 칩이 되었으면 목록은 숨긴다
+    const ready = answerStore.status === 'ready';
+    const answered = ready ? answerStore.answersFor(key) : [];
+    const hideList = answered.length > 0 && !confirmedView(item, answered).showList;
+    listTitle.hidden = hideList;
+    list.hidden = hideList;
+    if (hideList) return;
     if (answerStore.status === 'loading' || answerStore.status === 'idle') {
       list.appendChild(el('p', 'answer-empty', '답안을 불러오고 있어요'));
       return;
@@ -116,7 +131,7 @@ function createForm(key, adminMode, answerStore) {
   nameInput.type = 'text';
   nameInput.maxLength = MAX_NAME;
   nameInput.autocomplete = 'nickname';
-  if (adminMode) nameInput.value = SITE.maker.split(' ').pop();
+  if (adminMode) nameInput.value = MAKER_NAME;
   nameLabel.appendChild(nameInput);
 
   const contentLabel = el('label', 'answer-field');

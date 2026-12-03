@@ -25,11 +25,11 @@
 .answer-note { color: var(--text-muted); font-size: var(--fs-caption); }
 .answer-key { color: var(--text-strong); font-size: var(--fs-title-s); }
 .answer-title {
-  margin: var(--sp-4) 0 var(--sp-2);
-  color: var(--text-strong);
-  font-size: var(--fs-body-lg);
-  font-weight: var(--fw-semibold);
+  display: block;
+  margin: var(--sp-4) 0 var(--sp-1);
+  font-weight: 400;
 }
+.answer-title[hidden], .answer-list[hidden] { display: none; }
 .answer-empty { margin: 0; color: var(--text-muted); }
 .answer-card {
   padding: var(--sp-3) 0;
