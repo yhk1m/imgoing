@@ -8,6 +8,7 @@ const SUBJECTS = [
   { id: '역사', label: '역사', group: '사회과' },
   { id: '일반사회', label: '일반사회', group: '사회과' },
   { id: '도덕윤리', label: subjectLabel('도덕윤리'), group: '사회과' },
+  { id: '국어', label: '국어', group: '국어' },
   { id: '영어', label: '영어', group: '외국어' },
   { id: '수학', label: '수학', group: '수학' }
 ];

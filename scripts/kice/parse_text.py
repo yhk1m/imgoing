@@ -88,3 +88,7 @@ def _kind(category, section, stem, score):
     if value <= 2 and "서술" not in stem:
         return "기입형"
     return "서술형"
+
+
+# 공통 지문처럼 발문 없이 줄만 이어 적을 때 (build_exam)
+join_lines = _join_keep_lines

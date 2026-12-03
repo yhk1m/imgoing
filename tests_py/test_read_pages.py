@@ -23,3 +23,9 @@ def test_title_rule_on_first_page_only():
     upper = lambda p: [y for y in p["hrules"] if y < p["height"] * 0.3]
     assert max(upper(pages[0])) > 250      # 제목 상자 아래 줄
     assert max(upper(pages[1])) < 140      # 둘째 쪽은 머리 줄뿐
+
+
+def test_old_hangul_pua_becomes_jamo():
+    from kice.read_pages import fix_old_hangul
+    assert fix_old_hangul("이슷\uf537\u200b요") == "이슷ᄒᆞ요"
+    assert fix_old_hangul("보통 글") == "보통 글"

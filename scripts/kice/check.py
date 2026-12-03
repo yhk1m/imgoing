@@ -24,7 +24,8 @@ def check_exam(exam, rows, images):
             problems.append(f"{name}: 그림이 비어 있음")
             continue
         # 수학의 한 줄 문항(「극한값을 구하시오. [2점]」)은 150px보다 낮다. 그런 회는 exams.json 에 min_height 를 둔다
-        if img.height < exam.get("min_height", MIN_HEIGHT) or img.height > MAX_HEIGHT:
+        # 국어처럼 두 쪽에 걸친 공통 지문을 단 문항은 exams.json 의 max_height 로 넓힌다
+        if img.height < exam.get("min_height", MIN_HEIGHT) or img.height > exam.get("max_height", MAX_HEIGHT):
             problems.append(f"{name}: 그림 높이 {img.height}px")
         if not row["발문"] and exam.get("mode") != "ocr":   # 스캔본 발문은 그림을 보고 손으로 적는다
             problems.append(f"{name}: 발문 없음")

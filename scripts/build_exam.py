@@ -17,7 +17,7 @@ import fitz
 sys.path.insert(0, os.path.dirname(__file__))
 from kice import store                                           # noqa: E402
 from kice.check import check_exam, contact_sheet                 # noqa: E402
-from kice.parse_text import parse_question                       # noqa: E402
+from kice.parse_text import parse_question, join_lines                     # noqa: E402
 from kice.read_pages import read_text_pdf, read_scan_pdf         # noqa: E402
 from kice.render import render_question, save_webp, trim_leading_rule, trim_trailing_bits               # noqa: E402
 from kice.split_questions import split_questions, lines_in, body_rect_of   # noqa: E402
@@ -41,19 +41,34 @@ def build_auto(exam):
     """text, ocr 방식: 번호 닻으로 나눈다. (문항 목록, 쪽 목록) 을 돌려준다."""
     if exam["mode"] == "ocr":
         pages = read_scan_pdf(pdf_path(exam))
-        questions = split_questions(pages, anchor_tol=12.0, pad=exam.get("anchor_pad", 5.0))
+        questions = split_questions(pages, anchor_tol=12.0, pad=exam.get("anchor_pad", 5.0), sets=exam.get("shared_passages", False))
     else:
         pages = read_text_pdf(pdf_path(exam))
-        questions = split_questions(pages, pad=exam.get("anchor_pad", 5.0))
+        questions = split_questions(pages, pad=exam.get("anchor_pad", 5.0), sets=exam.get("shared_passages", False))
     for seq, fragments in (exam.get("overrides") or {}).items():
         target = next(q for q in questions if q["seq"] == int(seq))
         target["fragments"] = [_fragment(f, [pages]) for f in fragments]
     # 묶음 머리(「[14~15] 자료를 읽고」)를 문항 번호로 잘못 잡은 닻: 그 조각을 다음 문항 앞에 붙이고 지운다.
     # 일련은 다시 매기고, 1차처럼 번호가 이어지는 시험은 번호도 일련으로 맞춘다.
     # merge_prev: 단 넘김 같은 조각을 새 문항으로 잘못 잡은 닻. 그 조각을 앞 문항 뒤에 붙인다 (2026-12-03 수학 2012 1차)
+    # set_anchors: 스캔본에서 공통 지문 머리(「[11~12] 다음 글을」)를 문항 번호로 잘못 잡은 닻 {"일련": [첫 번호, 끝 번호]}.
+    # 그 조각을 뒤따르는 (끝-첫+1)개 문항의 공통 지문으로 단다 (2026-12-03 국어 2009, 2012 1차)
+    set_anchors = {int(k): v for k, v in (exam.get("set_anchors") or {}).items()}
+    if set_anchors:
+        kept, pending = [], []
+        for q in questions:
+            if q["seq"] in set_anchors:
+                first, last = set_anchors[q["seq"]]
+                pending = [q["fragments"], last - first + 1]
+                continue
+            if pending and pending[1] > 0:
+                q["passage"] = [dict(f) for f in pending[0]]
+                pending[1] -= 1
+            kept.append(q)
+        questions = kept
     merge = set(exam.get("merge_next") or [])
     merge_prev = set(exam.get("merge_prev") or [])
-    if merge or merge_prev:
+    if merge or merge_prev or set_anchors:
         kept = []
         carry = []
         for q in questions:
@@ -135,6 +150,12 @@ def build(exam, retext=False):
         for frag in q["fragments"]:
             lines.extend(lines_in(page_sets[frag.get("file", 0)], [frag]))
         parsed = parse_question(lines, exam["category"], q["section"], exam.get("default_score"))
+        # 공통 지문(「[4~5] …」)은 그림과 문항내용 앞에 붙인다. 발문과 배점은 문항 자신의 글에서 읽는다
+        if q.get("passage"):
+            shared = []
+            for frag in q["passage"]:
+                shared.extend(lines_in(page_sets[frag.get("file", 0)], [frag]))
+            parsed["문항내용"] = "\n".join(x for x in (join_lines(shared), parsed["문항내용"]) if x)
         if q.get("score"):
             parsed["배점"] = str(q["score"])
         if exam["mode"] == "ocr":
@@ -144,7 +165,7 @@ def build(exam, retext=False):
         if override:
             parsed["배점"] = str(override)
         rows.append({"학년도": str(exam["year"]), "분류": exam["category"], "번호": str(q["number"]), "일련": q["seq"], **parsed})
-        img = render_question(docs, q["fragments"])
+        img = render_question(docs, q.get("passage", []) + q["fragments"])
         if exam.get("trim_to_text") and exam.get("scan") and img is not None:
             img = trim_trailing_bits(img)   # 스캔본은 OCR 글로 꼬리말을 못 가려서 그림으로 뗀다
         if exam.get("anchor_pad") and img is not None:

@@ -5,10 +5,49 @@ import re
 import fitz
 
 # 한글 문서 글꼴의 사용자 영역 글자 가운데 뜻이 분명한 것만 바꾼다 (겹낫표)
-GLYPH_FIX = str.maketrans({"\U000F0854": "『", "\U000F0855": "』"})
+# 2026-12-03 국어: 네모 숫자 문단 번호, 네모 예, 표의 화살표, 불파음 기호, 큰 괄호 조각, ○○ 이름 가림(결합 동그라미)
+GLYPH_FIX = str.maketrans({"󰡔": "『", "󰡕": "』",
+                           **{chr(0xF02B1 + i): f"[{i + 1}] " for i in range(9)},
+                           "󰃚": "[예] ", "󰠚": "→", "󰠈": "̚",
+                           "󰀈": "", "󰀊": "", "󰀖": "", "⃝": "○"})
 import numpy as np
 import pytesseract
 from PIL import Image
+
+PUA_RE = re.compile("[-]")
+
+
+def fix_old_hangul(text):
+    """한글 프로그램의 옛 한글(한양 사용자 영역 글자, 「ᄒᆞ」 등)을 표준 옛 한글 자모로 바꾼다 (2026-12-03 국어).
+    사용자 영역 글자 뒤에 붙는 폭 없는 공백도 지운다. hypua2jamo 가 없으면 그대로 둔다."""
+    if not PUA_RE.search(text):
+        return text
+    try:
+        import hypua2jamo
+    except ImportError:
+        return text
+    return hypua2jamo.translate(text, composed=True).replace("​", "")
+
+
+SPACE_GAP = 0.15        # 글자 사이가 글자 크기의 이만큼보다 벌어지면 띄어 쓴 자리로 본다
+NO_SPACE_MIN = 20       # 띄어쓰기 글자가 하나도 없는 줄이 이만큼 길면 띄어쓰기를 되살린다
+
+
+def _line_text(line):
+    """rawdict 줄의 글. 2013 국어 2차처럼 띄어쓰기 글자 없이 양쪽 맞춤으로 찍힌 긴 줄은
+    글자 사이 간격으로 띄어쓰기를 되살리고, 「.」 「,」 뒤에 한글이 바로 오면 한 칸 띄운다 (2026-12-03)."""
+    chars = [c for span in line["spans"] for c in span["chars"]]
+    text = "".join(c["c"] for c in chars)
+    if " " in text or len(text) < NO_SPACE_MIN:
+        return text
+    size = max(span["size"] for span in line["spans"])
+    out = []
+    for prev, c in zip([None] + chars[:-1], chars):
+        if prev is not None and (c["bbox"][0] - prev["bbox"][2] > size * SPACE_GAP
+                                 or (prev["c"] in ".," and re.match(r"[가-힣]", c["c"]))):
+            out.append(" ")
+        out.append(c["c"])
+    return "".join(out)
 
 
 def read_text_pdf(path):
@@ -19,11 +58,12 @@ def read_text_pdf(path):
     doc = fitz.open(path)
     for index, page in enumerate(doc):
         lines = []
-        for block in page.get_text("dict")["blocks"]:
+        for block in page.get_text("rawdict")["blocks"]:
             if block["type"] != 0:
                 continue
             for line in block["lines"]:
-                text = "".join(span["text"] for span in line["spans"]).translate(GLYPH_FIX).strip()
+                text = _line_text(line).translate(GLYPH_FIX)
+                text = fix_old_hangul(text).replace("→→", "→").strip()
                 if not text:
                     continue
                 x0, y0, x1, y1 = line["bbox"]

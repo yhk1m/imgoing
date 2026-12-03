@@ -12,6 +12,9 @@ ANCHOR_MIN_SIZE = 12.0
 PAD = 5.0
 
 ANCHOR_RE = re.compile(r"^(\d{1,2})\.(\s|$)")
+# 여러 문항이 함께 보는 지문의 머리: 「[4~5] (가)를 읽고」 (2026-12-03 국어)
+SET_RE = re.compile(r"^\[\s*(\d{1,2})\s*[~～∼〜\-－–]\s*(\d{1,2})\s*\]")
+SET_TOL = 8.0
 SECTION_RE = re.compile(r"(기입형|서술형|논술형)\s*【")
 STOP_RE = re.compile(r"수\s*고\s*하\s*셨\s*습\s*니\s*다|이\s*면은\s*여백입니다")   # 2010 1차는 글자 사이를 띄웠다
 
@@ -31,9 +34,9 @@ def _col_of(line, page):
     return 0 if line["x0"] < page["width"] / 2 else 1
 
 
-def find_marks(pages, anchor_tol=ANCHOR_TOL):
-    """읽는 순서대로 닻(문항 시작), 구획 제목, 멈춤 줄을 모은다.
-    돌려주는 값: [{kind:'anchor'|'section'|'stop', page, col, y, number?, section?}]"""
+def find_marks(pages, anchor_tol=ANCHOR_TOL, sets=False):
+    """읽는 순서대로 닻(문항 시작), 구획 제목, 멈춤 줄을 모은다. sets 면 공통 지문 머리(「[4~5]」)도.
+    돌려주는 값: [{kind:'anchor'|'section'|'stop'|'set', page, col, y, number?, section?, first?, last?}]"""
     marks = []
     for page in pages:
         sx = page["width"] / BASE_W
@@ -44,6 +47,11 @@ def find_marks(pages, anchor_tol=ANCHOR_TOL):
                 m = ANCHOR_RE.match(text)
                 if m and line["size"] >= ANCHOR_MIN_SIZE and abs(line["x0"] - ANCHOR_X[col] * sx) <= anchor_tol:
                     marks.append({"kind": "anchor", "page": page["index"], "col": col, "y": line["y0"], "number": int(m.group(1))})
+                    continue
+                g = SET_RE.match(text) if sets else None
+                if g and abs(line["x0"] - COL_X[col][0] * sx) <= SET_TOL + (ANCHOR_X[col] - COL_X[col][0]) * sx:
+                    marks.append({"kind": "set", "page": page["index"], "col": col, "y": line["y0"],
+                                  "first": int(g.group(1)), "last": int(g.group(2))})
                     continue
                 s = SECTION_RE.search(text)
                 if s:
@@ -73,45 +81,58 @@ def _slot_rect(page, col, y_top, y_bottom):
     return (COL_X[col][0] * sx, y_top, COL_X[col][1] * sx, y_bottom)
 
 
-def split_questions(pages, anchor_tol=ANCHOR_TOL, pad=PAD):
-    """[{seq, number, section, fragments:[{page, rect:(x0,y0,x1,y1)}]}] 를 돌려준다.
-    한 문항은 닻에서 다음 닻, 구획 제목, 멈춤 줄 가운데 먼저 오는 것 바로 앞까지다.
-    그 사이에 단이나 쪽이 바뀌면 조각이 여러 개가 된다."""
-    marks = find_marks(pages, anchor_tol)
-    by_index = {p["index"]: p for p in pages}
+def _walk(mark, end, by_index, pad):
+    """mark 에서 end 바로 앞까지 단과 쪽을 넘어가며 조각을 모은다."""
     last_page = max(by_index)
-    questions, section = [], None
+    fragments = []
+    slot = (mark["page"], mark["col"])
+    # pad: 번호 줄 위로 남기는 여백. 수학은 첫 줄 분수, 행렬이 번호보다 위로 솟아 exams.json 의 anchor_pad 로 넓힌다
+    y_top = mark["y"] - pad
+    while True:
+        page = by_index[slot[0]]
+        sy = page["height"] / BASE_H
+        body_top, body_bottom = body_top_of(page), BODY_BOTTOM * sy
+        if end and (end["page"], end["col"]) == slot:
+            y_bottom = end["y"] - pad
+            done = True
+        else:
+            y_bottom = body_bottom
+            done = False
+        top = max(y_top, body_top) if fragments else y_top
+        if y_bottom - top > 2 * PAD:
+            fragments.append({"page": slot[0], "rect": _slot_rect(page, slot[1], top, y_bottom)})
+        if done:
+            break
+        slot = (slot[0], 1) if slot[1] == 0 and not is_wide(page) else (slot[0] + 1, 0)
+        if slot[0] > last_page:
+            break
+        y_top = body_top_of(by_index[slot[0]])
+    return fragments
+
+
+def split_questions(pages, anchor_tol=ANCHOR_TOL, pad=PAD, sets=False):
+    """[{seq, number, section, fragments:[{page, rect:(x0,y0,x1,y1)}], passage?}] 를 돌려준다.
+    한 문항은 닻에서 다음 닻, 구획 제목, 멈춤 줄, 공통 지문 머리 가운데 먼저 오는 것 바로 앞까지다.
+    그 사이에 단이나 쪽이 바뀌면 조각이 여러 개가 된다.
+    sets 면 「[4~5]」 머리에서 다음 닻까지를 공통 지문으로 떼어 4, 5번의 passage 로 단다."""
+    marks = find_marks(pages, anchor_tol, sets)
+    by_index = {p["index"]: p for p in pages}
+    questions, section, passage = [], None, None
     for i, mark in enumerate(marks):
         if mark["kind"] == "section":
             section = mark["section"]
             continue
+        end = marks[i + 1] if i + 1 < len(marks) else None
+        if mark["kind"] == "set":
+            passage = {"first": mark["first"], "last": mark["last"], "fragments": _walk(mark, end, by_index, pad)}
+            continue
         if mark["kind"] != "anchor":
             continue
-        end = marks[i + 1] if i + 1 < len(marks) else None
-        fragments = []
-        slot = (mark["page"], mark["col"])
-        # pad: 번호 줄 위로 남기는 여백. 수학은 첫 줄 분수, 행렬이 번호보다 위로 솟아 exams.json 의 anchor_pad 로 넓힌다
-        y_top = mark["y"] - pad
-        while True:
-            page = by_index[slot[0]]
-            sy = page["height"] / BASE_H
-            body_top, body_bottom = body_top_of(page), BODY_BOTTOM * sy
-            if end and (end["page"], end["col"]) == slot:
-                y_bottom = end["y"] - pad
-                done = True
-            else:
-                y_bottom = body_bottom
-                done = False
-            top = max(y_top, body_top) if fragments else y_top
-            if y_bottom - top > 2 * PAD:
-                fragments.append({"page": slot[0], "rect": _slot_rect(page, slot[1], top, y_bottom)})
-            if done:
-                break
-            slot = (slot[0], 1) if slot[1] == 0 and not is_wide(page) else (slot[0] + 1, 0)
-            if slot[0] > last_page:
-                break
-            y_top = body_top_of(by_index[slot[0]])
-        questions.append({"seq": len(questions) + 1, "number": mark["number"], "section": section, "fragments": fragments})
+        q = {"seq": len(questions) + 1, "number": mark["number"], "section": section,
+             "fragments": _walk(mark, end, by_index, pad)}
+        if passage and passage["first"] <= mark["number"] <= passage["last"]:
+            q["passage"] = [dict(f) for f in passage["fragments"]]
+        questions.append(q)
     return questions
 
 

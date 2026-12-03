@@ -84,3 +84,20 @@ def test_spaced_stop_line_ends_the_last_question():
     pages = [page(0, [line(88, 143, "1. 가", 13.2), line(500, 1000, "- 수 고 하 셨 습 니 다 -")])]
     q = split_questions(pages)[0]
     assert q["fragments"][-1]["rect"][3] < 1000
+
+
+def test_shared_passage_goes_to_each_question_in_set():
+    pages = [page(0, [line(88, 143, "3. 다음은", 13.2), line(85, 500, "[4~5] (가)를 읽고 물음에 답하시오."),
+                      line(434, 300, "4. (가)의", 13.2), line(434, 700, "5. (가)에서", 13.2)])]
+    qs = split_questions(pages, sets=True)
+    assert [q["number"] for q in qs] == [3, 4, 5]
+    assert "passage" not in qs[0]
+    assert qs[0]["fragments"][-1]["rect"][3] < 500       # 3번은 지문 머리 앞에서 끝난다
+    for q in qs[1:]:
+        assert [round(f["rect"][1]) for f in q["passage"]] == [495, 130]   # 왼쪽 단 남은 곳과 오른쪽 단 4번 위
+
+
+def test_shared_passage_header_ignored_without_sets():
+    pages = [page(0, [line(88, 143, "3. 다음은", 13.2), line(85, 500, "[4~5] (가)를 읽고"), line(434, 300, "4. (가)의", 13.2)])]
+    qs = split_questions(pages)
+    assert "passage" not in qs[1] and qs[0]["fragments"][0]["rect"][3] > 900
