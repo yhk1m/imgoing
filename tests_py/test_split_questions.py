@@ -16,7 +16,7 @@ def test_two_questions_in_one_column():
     assert [q["number"] for q in qs] == [1, 2]
     assert len(qs[0]["fragments"]) == 1
     x0, y0, x1, y1 = qs[0]["fragments"][0]["rect"]
-    assert (round(x0), round(x1)) == (84, 419)
+    assert (round(x0), round(x1)) == (77, 419)
     assert y0 < 143 < y1 < 600
 
 
@@ -28,7 +28,7 @@ def test_question_continues_into_next_column_and_page():
     q1 = split_questions(pages)[0]
     slots = [(f["page"], round(f["rect"][0])) for f in q1["fragments"]]
     # 첫 쪽 왼쪽 단, 첫 쪽 오른쪽 단, 둘째 쪽 왼쪽 단, 둘째 쪽 오른쪽 단의 2번 위
-    assert slots == [(0, 84), (0, 423), (1, 84), (1, 423)]
+    assert slots == [(0, 77), (0, 423), (1, 77), (1, 423)]
     assert q1["fragments"][-1]["rect"][3] < 300
 
 
@@ -101,3 +101,10 @@ def test_shared_passage_header_ignored_without_sets():
     pages = [page(0, [line(88, 143, "3. 다음은", 13.2), line(85, 500, "[4~5] (가)를 읽고"), line(434, 300, "4. (가)의", 13.2)])]
     qs = split_questions(pages)
     assert "passage" not in qs[1] and qs[0]["fragments"][0]["rect"][3] > 900
+
+
+def test_both_columns_keep_box_border_at_same_offset():
+    # 상자 테두리: 왼쪽 단 99pt, 오른쪽 단 445pt. 자른 칸 왼쪽 끝에서 같은 거리여야 이어 붙여도 세로줄이 맞는다
+    pages = [page(0, [line(88, 143, "1. 다음은", 13.2), line(434, 500, "본문 계속")])]
+    left, right = split_questions(pages)[0]["fragments"][:2]
+    assert 99 - left["rect"][0] == 445 - right["rect"][0]

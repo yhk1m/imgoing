@@ -17,7 +17,7 @@ def test_single_and_stitched_questions():
     doc = fitz.open(PDF)
     q1 = render_question(doc, qs[0]["fragments"])     # 한 조각 (오른쪽 단 위쪽 빈 조각은 버려진다)
     q9 = render_question(doc, qs[8]["fragments"])     # 왼쪽 단 + 오른쪽 단의 작성 방법
-    assert q1.width == q9.width == 931
+    assert q1.width == q9.width == 951     # 왼쪽 단은 7pt 넓혀 자른다
     assert 1000 < q1.height < 1400
     assert q9.height > 2400
 

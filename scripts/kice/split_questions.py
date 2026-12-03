@@ -10,6 +10,9 @@ ANCHOR_X = [88.0, 433.8]
 ANCHOR_TOL = 4.0
 ANCHOR_MIN_SIZE = 12.0
 PAD = 5.0
+# 상자 테두리는 오른쪽 단에서 단 왼쪽 끝 22pt 안쪽(445), 왼쪽 단에서 15pt 안쪽(99)에 있다. 왼쪽 단을 7pt 넓혀 잘라
+# 두 단의 조각을 이어 붙여도 상자 세로줄이 한 줄로 맞게 한다. 왼쪽 끝 82pt 에서 시작하는 【1~3】, [A] 도 덜 잘린다 (2026-12-03 국어).
+CLIP_WIDEN = (7.0, 0.0)
 
 ANCHOR_RE = re.compile(r"^(\d{1,2})\.(\s|$)")
 # 여러 문항이 함께 보는 지문의 머리: 「[4~5] (가)를 읽고」 (2026-12-03 국어)
@@ -78,7 +81,7 @@ def _slot_rect(page, col, y_top, y_bottom):
     sx = page["width"] / BASE_W
     if is_wide(page):
         return (COL_X[0][0] * sx, y_top, COL_X[1][1] * sx, y_bottom)
-    return (COL_X[col][0] * sx, y_top, COL_X[col][1] * sx, y_bottom)
+    return ((COL_X[col][0] - CLIP_WIDEN[col]) * sx, y_top, COL_X[col][1] * sx, y_bottom)
 
 
 def _walk(mark, end, by_index, pad):
