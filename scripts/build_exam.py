@@ -44,7 +44,9 @@ def build_auto(exam):
         questions = split_questions(pages, anchor_tol=12.0, pad=exam.get("anchor_pad", 5.0), sets=exam.get("shared_passages", False))
     else:
         pages = read_text_pdf(pdf_path(exam))
-        questions = split_questions(pages, pad=exam.get("anchor_pad", 5.0), sets=exam.get("shared_passages", False))
+        # anchor_tol: 번호가 단 왼쪽 끝에서 안쪽으로 들어가 찍힌 회 (2026-12-04 화학 2021 전공B 6번, x 445pt)
+        questions = split_questions(pages, anchor_tol=exam.get("anchor_tol", 4.0), pad=exam.get("anchor_pad", 5.0),
+                                    sets=exam.get("shared_passages", False))
     for seq, fragments in (exam.get("overrides") or {}).items():
         target = next(q for q in questions if q["seq"] == int(seq))
         target["fragments"] = [_fragment(f, [pages]) for f in fragments]
@@ -121,6 +123,10 @@ def _trim_to_text(frag, page_sets, margin=8):
     for bx0, by0, bx1, by1 in page.get("boxes", []):
         if by0 < bottom < by1 < limit and bx0 >= x0 - 2 and bx1 <= x1 + 2:
             ys.append(by1)
+    # 마지막 글줄 아래에 붙은 그림(V도, 그래프)도 아래 끝까지. 쪽 아래쪽 8% 안의 그림(평가원 로고)은 뺀다
+    for ix0, iy0, ix1, iy1 in page.get("images", []):
+        if bottom - 5 < iy0 and iy1 < limit:
+            ys.append(iy1)
     # margin: 마지막 글줄 아래로 남기는 여백. 글 상자 아래 테두리가 잘리면 exams.json 의 trim_margin 으로 늘린다
     return {**frag, "rect": (x0, y0, x1, min(y1, max(ys) + margin))}
 

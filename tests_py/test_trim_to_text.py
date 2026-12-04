@@ -22,3 +22,12 @@ def test_page_border_is_not_a_table():
     frag = {"file": 0, "page": 0, "rect": (40, 72, 690, 960)}
     out = _trim_to_text(frag, _pages([(57, 71, 672, 958)]), margin=8)
     assert out["rect"][3] == 848
+
+
+def test_picture_below_last_line_is_kept():
+    """2013 화학 2차 4번: 마지막 글줄 아래의 V도 그림까지 남기고, 쪽 맨 아래 평가원 로고는 뺀다."""
+    frag = {"file": 0, "page": 0, "rect": (40, 72, 690, 960)}
+    pages = _pages([])
+    pages[0][0]["images"] = [(196, 850, 546, 900), (57, 968, 175, 995)]
+    out = _trim_to_text(frag, pages, margin=8)
+    assert out["rect"][3] == 908

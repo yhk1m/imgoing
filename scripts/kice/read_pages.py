@@ -74,8 +74,11 @@ def read_text_pdf(path):
         # boxes: 쪽 너비 40% 를 넘는 상자와 표의 테두리. 2차 문항을 마지막 글줄에서 자를 때 빈 칸만 남은 표 아랫부분까지 살린다 (2026-12-04 물리)
         boxes = [tuple(d["rect"]) for d in page.get_drawings()
                  if d["rect"].width > page.rect.width * 0.4 and d["rect"].height > 20]
+        # images: 쪽에 박힌 그림의 테두리. 글줄 아래에 그림만 있는 2차 문항(2013 화학 2차 4번 V도)을 살린다 (2026-12-04)
+        images = [tuple(b["bbox"]) for b in page.get_text("dict")["blocks"]
+                  if b["type"] == 1 and b["bbox"][3] - b["bbox"][1] < page.rect.height * 0.6]
         pages.append({"index": index, "width": page.rect.width, "height": page.rect.height,
-                      "lines": lines, "hrules": hrules, "boxes": boxes})
+                      "lines": lines, "hrules": hrules, "boxes": boxes, "images": images})
     return pages
 
 

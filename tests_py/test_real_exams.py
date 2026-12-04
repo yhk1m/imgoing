@@ -19,7 +19,8 @@ def test_count_and_total(exam):
     if not os.path.exists(_path(exam)):
         pytest.skip("원본 PDF가 이 컴퓨터에 없음")
     pages = read_text_pdf(_path(exam))
-    questions = split_questions(pages)
+    # build_exam.py 처럼 회마다 닻 허용 폭(화학 2021 전공B)과 위 여백(화학 2023 전공A 8번)을 쓴다
+    questions = split_questions(pages, anchor_tol=exam.get("anchor_tol", 4.0), pad=exam.get("anchor_pad", 5.0))
     rows = [parse_question(lines_in(pages, q["fragments"]), exam["category"], q["section"], exam.get("default_score"))
             for q in questions]
     # 정답표 배점으로 바로잡는 시험(score_overrides)은 build_exam.py 처럼 그 값을 쓴다
