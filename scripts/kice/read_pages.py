@@ -71,8 +71,11 @@ def read_text_pdf(path):
                               "size": max(span["size"] for span in line["spans"])})
         hrules = sorted(d["rect"].y0 for d in page.get_drawings()
                         if d["rect"].height < 2 and d["rect"].width > page.rect.width * 0.6)
+        # boxes: 쪽 너비 40% 를 넘는 상자와 표의 테두리. 2차 문항을 마지막 글줄에서 자를 때 빈 칸만 남은 표 아랫부분까지 살린다 (2026-12-04 물리)
+        boxes = [tuple(d["rect"]) for d in page.get_drawings()
+                 if d["rect"].width > page.rect.width * 0.4 and d["rect"].height > 20]
         pages.append({"index": index, "width": page.rect.width, "height": page.rect.height,
-                      "lines": lines, "hrules": hrules})
+                      "lines": lines, "hrules": hrules, "boxes": boxes})
     return pages
 
 

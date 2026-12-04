@@ -34,6 +34,11 @@ def render_question(doc, fragments):
         img = _trim_rows(Image.frombytes("RGB", (pix.width, pix.height), pix.samples))
         if img is not None:
             parts.append(img)
+    return stack_images(parts)
+
+
+def stack_images(parts):
+    """그림 조각을 GAP 을 두고 위아래로 이어 붙인다. 조각이 없으면 None."""
     if not parts:
         return None
     width = max(p.width for p in parts)

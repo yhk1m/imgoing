@@ -19,7 +19,7 @@ from kice import store                                           # noqa: E402
 from kice.check import check_exam, contact_sheet                 # noqa: E402
 from kice.parse_text import parse_question, join_lines                     # noqa: E402
 from kice.read_pages import read_text_pdf, read_scan_pdf         # noqa: E402
-from kice.render import render_question, save_webp, trim_leading_rule, trim_trailing_bits               # noqa: E402
+from kice.render import stack_images, render_question, save_webp, trim_leading_rule, trim_trailing_bits               # noqa: E402
 from kice.split_questions import split_questions, lines_in, body_rect_of   # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -116,6 +116,11 @@ def _trim_to_text(frag, page_sets, margin=8):
           if l["y0"] < limit and not FOOTER_RE.search(l["text"])]
     if not ys:
         return frag
+    # 마지막 글줄을 품은 표나 상자는 아래 테두리까지 (2010 물리 2차: 빈 「정리」 칸이 글줄 아래로 100pt 남는다)
+    bottom = max(ys)
+    for bx0, by0, bx1, by1 in page.get("boxes", []):
+        if by0 < bottom < by1 < limit and bx0 >= x0 - 2 and bx1 <= x1 + 2:
+            ys.append(by1)
     # margin: 마지막 글줄 아래로 남기는 여백. 글 상자 아래 테두리가 잘리면 exams.json 의 trim_margin 으로 늘린다
     return {**frag, "rect": (x0, y0, x1, min(y1, max(ys) + margin))}
 
@@ -165,9 +170,13 @@ def build(exam, retext=False):
         if override:
             parsed["배점"] = str(override)
         rows.append({"학년도": str(exam["year"]), "분류": exam["category"], "번호": str(q["number"]), "일련": q["seq"], **parsed})
-        img = render_question(docs, q.get("passage", []) + q["fragments"])
-        if exam.get("trim_to_text") and exam.get("scan") and img is not None:
-            img = trim_trailing_bits(img)   # 스캔본은 OCR 글로 꼬리말을 못 가려서 그림으로 뗀다
+        if exam.get("trim_to_text") and exam.get("scan"):
+            # 스캔본은 OCR 글로 꼬리말을 못 가려서 그림으로 뗀다. 두 쪽에 걸친 문항은 쪽마다 떼어
+            # 가운데에 「물리 (4면 중 3면)」 꼬리말이 끼지 않게 한다 (2026-12-04)
+            parts = [render_question(docs, [f]) for f in q["fragments"]]
+            img = stack_images([trim_trailing_bits(x) for x in parts if x is not None])
+        else:
+            img = render_question(docs, q.get("passage", []) + q["fragments"])
         if exam.get("anchor_pad") and img is not None:
             img = trim_leading_rule(img)    # 위 여백을 넓히면 머리 구분선이나 앞 상자 밑변이 딸려 온다
         images.append(img)
