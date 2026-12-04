@@ -12,7 +12,8 @@ const SUBJECTS = [
   { id: '영어', label: '영어', group: '외국어' },
   { id: '수학', label: '수학', group: '수학' },
   { id: '물리', label: '물리', group: '과학과' },
-  { id: '화학', label: '화학', group: '과학과' }
+  { id: '화학', label: '화학', group: '과학과' },
+  { id: '생물', label: '생물', group: '과학과' }
 ];
 
 function byOrder(order) {
