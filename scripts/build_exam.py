@@ -20,7 +20,7 @@ from kice.check import check_exam, contact_sheet                 # noqa: E402
 from kice.parse_text import parse_question, join_lines                     # noqa: E402
 from kice.read_pages import read_text_pdf, read_scan_pdf         # noqa: E402
 from kice.render import stack_images, render_question, save_webp, trim_leading_rule, trim_trailing_bits               # noqa: E402
-from kice.split_questions import split_questions, lines_in, body_rect_of   # noqa: E402
+from kice.split_questions import split_questions, lines_in, body_rect_of, unglue_anchors, set_col_bounds   # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
 
@@ -44,9 +44,14 @@ def build_auto(exam):
         questions = split_questions(pages, anchor_tol=12.0, pad=exam.get("anchor_pad", 5.0), sets=exam.get("shared_passages", False))
     else:
         pages = read_text_pdf(pdf_path(exam))
+        if exam.get("anchor_glued"):
+            unglue_anchors(pages)
         # anchor_tol: 번호가 단 왼쪽 끝에서 안쪽으로 들어가 찍힌 회 (2026-12-04 화학 2021 전공B 6번, x 445pt)
         questions = split_questions(pages, anchor_tol=exam.get("anchor_tol", 4.0), pad=exam.get("anchor_pad", 5.0),
                                     sets=exam.get("shared_passages", False))
+    # col_bounds: 단 테두리가 보통과 다른 회의 조각 넓히기 (2026-12-07 2014 정보컴퓨터)
+    if exam.get("col_bounds"):
+        set_col_bounds(pages, questions, exam["col_bounds"])
     for seq, fragments in (exam.get("overrides") or {}).items():
         target = next(q for q in questions if q["seq"] == int(seq))
         target["fragments"] = [_fragment(f, [pages]) for f in fragments]

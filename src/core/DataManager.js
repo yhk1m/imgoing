@@ -14,7 +14,8 @@ const SUBJECTS = [
   { id: '물리', label: '물리', group: '과학과' },
   { id: '화학', label: '화학', group: '과학과' },
   { id: '생물', label: '생물', group: '과학과' },
-  { id: '지구과학', label: '지구과학', group: '과학과' }
+  { id: '지구과학', label: '지구과학', group: '과학과' },
+  { id: '정보컴퓨터', label: '정보컴퓨터', group: '정보' }
 ];
 
 function byOrder(order) {

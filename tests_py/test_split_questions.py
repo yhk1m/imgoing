@@ -108,3 +108,24 @@ def test_both_columns_keep_box_border_at_same_offset():
     pages = [page(0, [line(88, 143, "1. 다음은", 13.2), line(434, 500, "본문 계속")])]
     left, right = split_questions(pages)[0]["fragments"][:2]
     assert 99 - left["rect"][0] == 445 - right["rect"][0]
+
+
+def test_unglue_anchors_splits_glued_number():
+    """2014 정보컴퓨터: 「7.다음은」은 띄워 닻이 되게 하고, 「3.5」 같은 수는 그대로 둔다."""
+    from kice.split_questions import unglue_anchors
+    pages = [page(0, [line(88, 143, "7.다음은C 유사언어", 13.2), line(88, 300, "3.5배")])]
+    unglue_anchors(pages)
+    assert [l["text"] for l in pages[0]["lines"]] == ["7. 다음은C 유사언어", "3.5배"]
+
+
+def test_set_col_bounds_widens_both_columns_and_bottom():
+    """2014 정보컴퓨터: 왼쪽 단은 42pt 에서 시작, 오른쪽 단은 694pt 까지, 본문은 975pt 까지 간다."""
+    from kice.split_questions import set_col_bounds
+    pg = page(0, [], hrules=())
+    pg["width"], pg["height"] = 728.52, 1031.76
+    bottom = 1082.0 * 1031.76 / 1191.0
+    qs = [{"fragments": [{"page": 0, "rect": (66.6, 62.0, 363.0, bottom)}]},
+          {"fragments": [{"page": 0, "rect": (366.0, 62.0, 656.0, 500.0)}]}]
+    set_col_bounds([pg], qs, {"left_x0": 34, "right_x1": 700, "bottom": 976})
+    assert qs[0]["fragments"][0]["rect"] == (34, 62.0, 363.0, 976)
+    assert qs[1]["fragments"][0]["rect"] == (366.0, 62.0, 700, 500.0)

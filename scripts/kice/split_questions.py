@@ -18,6 +18,40 @@ ANCHOR_RE = re.compile(r"^(\d{1,2})\.(\s|$)")
 # 여러 문항이 함께 보는 지문의 머리: 「[4~5] (가)를 읽고」 (2026-12-03 국어)
 SET_RE = re.compile(r"^\[\s*(\d{1,2})\s*[~～∼〜\-－–]\s*(\d{1,2})\s*\]")
 SET_TOL = 8.0
+GLUED_RE = re.compile(r"^(\d{1,2})\.(?=[^\d\s.])")
+
+
+def unglue_anchors(pages):
+    """번호와 글이 붙은 줄(「7.다음은」)을 「7. 다음은」으로 띄운다. 2014 정보컴퓨터처럼 글자 층에 띄어쓰기가
+    빠진 회만 exams.json anchor_glued 로 켠다 (2026-12-07)."""
+    for page in pages:
+        for line in page["lines"]:
+            line["text"] = GLUED_RE.sub(lambda m: m.group(1) + ". ", line["text"])
+    return pages
+
+
+def set_col_bounds(pages, questions, bounds):
+    """단 테두리가 보통과 다른 회(2014 정보컴퓨터: 왼쪽 단 42pt 시작, 오른쪽 단 694pt 끝, 본문 975pt 까지)에서
+    조각을 넓힌다. bounds = {left_x0, right_x1, bottom}: 왼쪽 단 조각의 왼쪽 끝, 오른쪽 단 조각의 오른쪽 끝,
+    본문 아래 끝에서 멈춘 조각의 아래 끝. exams.json col_bounds 로 켠다 (2026-12-07)."""
+    by_index = {p["index"]: p for p in pages}
+    for q in questions:
+        for f in q["fragments"]:
+            x0, y0, x1, y1 = f["rect"]
+            page = by_index[f["page"]]
+            if x1 < page["width"] * 0.6:
+                x0 = bounds.get("left_x0", x0)
+            else:
+                x1 = bounds.get("right_x1", x1)
+            if "bottom" in bounds and abs(y1 - BODY_BOTTOM * page["height"] / BASE_H) < 1.0:
+                # 「수고하셨습니다」 줄이 그 아래에 있으면 그 위에서 멈춘다
+                stops = [l["y0"] for l in page["lines"]
+                         if STOP_RE.search(l["text"]) and y0 < l["y0"] < bounds["bottom"] and x0 - 5 < l["x0"] < x1]
+                y1 = min(stops) - 2.0 if stops else bounds["bottom"]
+            f["rect"] = (x0, y0, x1, y1)
+    return questions
+
+
 SECTION_RE = re.compile(r"(기입형|서술형|논술형)\s*【")
 STOP_RE = re.compile(r"수\s*고\s*하\s*셨\s*습\s*니\s*다|이\s*면은\s*여백입니다")   # 2010 1차는 글자 사이를 띄웠다
 
