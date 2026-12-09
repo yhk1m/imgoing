@@ -129,3 +129,12 @@ def test_set_col_bounds_widens_both_columns_and_bottom():
     set_col_bounds([pg], qs, {"left_x0": 34, "right_x1": 700, "bottom": 976})
     assert qs[0]["fragments"][0]["rect"] == (34, 62.0, 363.0, 976)
     assert qs[1]["fragments"][0]["rect"] == (366.0, 62.0, 700, 500.0)
+
+
+def test_stop_line_only_when_alone():
+    from kice.split_questions import is_stop_line
+    assert is_stop_line("수고하셨습니다")
+    assert is_stop_line("수 고 하 셨 습 니 다")
+    assert is_stop_line("이 면은 여백입니다.")
+    assert not is_stop_line("수석교사: 네, 맞습니다. 선생님! 모두 수고하셨습니다.")
+

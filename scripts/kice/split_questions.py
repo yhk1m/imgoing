@@ -56,6 +56,12 @@ SECTION_RE = re.compile(r"(기입형|서술형|논술형)\s*【")
 STOP_RE = re.compile(r"수\s*고\s*하\s*셨\s*습\s*니\s*다|이\s*면은\s*여백입니다")   # 2010 1차는 글자 사이를 띄웠다
 
 
+def is_stop_line(text):
+    """시험지 끝 표시 줄인가. 그 말만 있는 짧은 줄만 친다. 대화 속 「선생님! 모두 수고하셨습니다.」(2019 기술 전공B 8번)는
+    문항 글이다 (2026-12-09)."""
+    return bool(STOP_RE.search(text)) and len(re.sub(r"\s", "", text)) <= 12
+
+
 def is_wide(page):
     """단을 나누지 않고 쪽 너비를 다 쓰는 쪽인가. 본문 줄 셋 이상이 가운데를 가로지르면 그렇게 본다."""
     mid = page["width"] / 2
@@ -93,7 +99,7 @@ def find_marks(pages, anchor_tol=ANCHOR_TOL, sets=False):
                 s = SECTION_RE.search(text)
                 if s:
                     marks.append({"kind": "section", "page": page["index"], "col": col, "y": line["y0"], "section": s.group(1)})
-                elif STOP_RE.search(text):
+                elif is_stop_line(text):
                     marks.append({"kind": "stop", "page": page["index"], "col": col, "y": line["y0"]})
     return marks
 
