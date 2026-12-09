@@ -26,7 +26,7 @@ export const API_URL = 'https://script.google.com/macros/s/AKfycbzWWtSoxj4GDc0-C
 export const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1d320Ek3j_OkwFnnbYsFNMHfU_UcEGelQEYyeIkFxzi8/edit';
 
 /** 과목 → 그림 폴더 이름 (public/images/{폴더}) */
-export const SUBJECT_DIR = { '지리': '지리', '역사': '역사', '일반사회': '일반사회', '도덕윤리': '도덕윤리', '영어': '영어', '수학': '수학', '국어': '국어', '물리': '물리', '화학': '화학', '생물': '생물', '지구과학': '지구과학', '정보컴퓨터': '정보컴퓨터', '체육': '체육' };
+export const SUBJECT_DIR = { '지리': '지리', '역사': '역사', '일반사회': '일반사회', '도덕윤리': '도덕윤리', '영어': '영어', '수학': '수학', '국어': '국어', '물리': '물리', '화학': '화학', '생물': '생물', '지구과학': '지구과학', '정보컴퓨터': '정보컴퓨터', '체육': '체육', '가정': '가정' };
 
 /** 과목 → 화면에 보이는 이름. id(파일, 폴더, 예시답안 키)와 다를 때만 적는다. 정식 과목명은 「도덕·윤리」(2026-12-02 사용자 요청) */
 export const SUBJECT_LABEL = { '도덕윤리': '도덕·윤리' };

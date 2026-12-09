@@ -26,3 +26,16 @@ def test_scan_pdf_has_anchor_like_lines():
     assert len(pages) == 2
     starts = [l["text"][:3] for l in pages[1]["lines"] if l["text"][:1].isdigit()]
     assert any(s.startswith(("4.", "5.", "6.")) for s in starts)
+
+
+def test_ink_anchors_scales_top_bound_on_a4_page():
+    # A4(595x842pt) 쪽은 단 맨 위 번호가 97pt 에 찍힌다 (2009 가정 1차). B4 기준 120pt 경계로 버리면 안 된다
+    import numpy as np
+    from kice.read_pages import ink_anchors
+    scale = 72 / 200
+    dark = np.zeros((int(842 / scale), int(595 / scale)), dtype=bool)
+    ax = 88.0 * 595 / 842
+    y0 = int(97 / scale)
+    dark[y0:y0 + 28, int(ax / scale):int(ax / scale) + 15] = True
+    assert [round(y) for _, y, _ in ink_anchors(dark, 595, scale, 842)] == [97]
+    assert ink_anchors(dark, 595, scale) == []   # 높이를 주지 않으면 B4 기준 그대로

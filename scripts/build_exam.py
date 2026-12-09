@@ -104,7 +104,9 @@ def build_manual(exam):
     for seq, q in enumerate(exam["questions"], 1):
         fragments = [_fragment(f, page_sets) for f in q["fragments"]]
         if exam.get("trim_to_text") and not exam.get("scan"):   # 스캔본은 OCR 글줄이 모자라 그림으로 뗀다(아래 build)
-            fragments = [_trim_to_text(f, page_sets, exam.get("trim_margin", 8)) for f in fragments]
+            # keep: 그림으로만 된 상자(2011 가정 2차 3번 실험 노트)가 글줄 아래로 이어지는 조각은 다듬지 않는다 (2026-12-09)
+            fragments = [f if spec.get("keep") else _trim_to_text(f, page_sets, exam.get("trim_margin", 8))
+                         for f, spec in zip(fragments, q["fragments"])]
         questions.append({"seq": seq, "number": q["number"], "section": None, "score": q.get("score"),
                           "fragments": fragments})
     return questions, page_sets

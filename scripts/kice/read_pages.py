@@ -117,9 +117,12 @@ SCAN_BODY_SIZE = 11.2     # 번호가 아닌 줄의 글자 크기 (닻으로 잡
 ANCHOR_SIZE = 13.2
 
 
-def ink_anchors(dark, page_width, scale):
-    """dark: 쪽 그림의 잉크 여부(bool 배열). [(col, y_pt)] 를 위에서 아래로 돌려준다."""
+def ink_anchors(dark, page_width, scale, page_height=1191.0):
+    """dark: 쪽 그림의 잉크 여부(bool 배열). [(col, y_pt)] 를 위에서 아래로 돌려준다.
+    본문 위아래 경계(120~1090pt)는 1191pt 높이 쪽 기준이라 쪽 높이에 비례해 줄인다.
+    2009 가정 1차는 A4(842pt)라 단 맨 위 번호(97pt)를 놓쳤다 (2026-12-09)."""
     found = []
+    sy = page_height / 1191.0 if page_height < 1100 else 1.0   # B4(1190~1191pt) 쪽은 그대로
     for col, base_x in ((0, 88.0), (1, 433.8)):
         ax = base_x * page_width / 842.0
         x_lo, x_hi = int((ax - 6) / scale), int((ax + 30) / scale)
@@ -132,7 +135,7 @@ def ink_anchors(dark, page_width, scale):
                 groups.append([r, r])
         for g0, g1 in groups:
             height, top = (g1 - g0) * scale, g0 * scale
-            if not (6 <= height <= 16) or not (120 <= top <= 1090):
+            if not (6 <= height <= 16) or not (120 * sy <= top <= 1090 * sy):
                 continue
             xs = np.where(dark[g0:g1 + 1, x_lo:x_hi].any(axis=0))[0]
             if abs((x_lo + xs[0]) * scale - ax) <= ANCHOR_LEFT_TOL:
@@ -177,7 +180,7 @@ def read_scan_pdf(path, last_page=None):
         for line in lines:
             line["size"] = SCAN_BODY_SIZE
         dark = np.asarray(img.convert("L")) < INK_DARK
-        for col, y, ax in sorted(ink_anchors(dark, page.rect.width, scale)):
+        for col, y, ax in sorted(ink_anchors(dark, page.rect.width, scale, page.rect.height)):
             number += 1
             # 같은 높이의 OCR 줄이 있으면 그 줄 앞의 번호 글자를 바로잡고, 없으면 번호 줄을 새로 넣는다
             same = [l for l in lines if abs(l["y0"] - y) < 6 and abs(l["x0"] - ax) < 15]
