@@ -20,7 +20,7 @@ from kice.check import check_exam, contact_sheet                 # noqa: E402
 from kice.parse_text import parse_question, join_lines                     # noqa: E402
 from kice.read_pages import read_text_pdf, read_scan_pdf         # noqa: E402
 from kice.render import attach_plate, stack_images, render_question, save_webp, trim_leading_rule, trim_trailing_bits               # noqa: E402
-from kice.split_questions import split_questions, lines_in, body_rect_of, unglue_anchors, set_col_bounds   # noqa: E402
+from kice.split_questions import split_questions, lines_in, body_rect_of, unglue_anchors, set_col_bounds, ANCHOR_X, BASE_W   # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
 
@@ -37,10 +37,20 @@ def subject_of(exam):
     return exam.get("subject", DEFAULT_SUBJECT)
 
 
+def add_anchors(pages, anchors):
+    """add_anchors: 스캔본 OCR 이 번호를 못 읽은 문항 [[쪽, 단, y], ...] 에 번호 줄을 넣는다. 번호는 뒤에서 다시 매긴다
+    (2026-12-12 음악 2009 1차 3번)."""
+    for page_index, col, y in anchors or []:
+        page = pages[page_index]
+        x = ANCHOR_X[col] * page["width"] / BASE_W
+        page["lines"].append({"x0": x, "y0": y, "x1": x + 20, "y1": y + 13, "text": "0.", "size": 13.2})
+
+
 def build_auto(exam):
     """text, ocr 방식: 번호 닻으로 나눈다. (문항 목록, 쪽 목록) 을 돌려준다."""
     if exam["mode"] == "ocr":
         pages = read_scan_pdf(pdf_path(exam))
+        add_anchors(pages, exam.get("add_anchors"))
         questions = split_questions(pages, anchor_tol=12.0, pad=exam.get("anchor_pad", 5.0), sets=exam.get("shared_passages", False))
     else:
         pages = read_text_pdf(pdf_path(exam))
@@ -75,7 +85,7 @@ def build_auto(exam):
         questions = kept
     merge = set(exam.get("merge_next") or [])
     merge_prev = set(exam.get("merge_prev") or [])
-    if merge or merge_prev or set_anchors:
+    if merge or merge_prev or set_anchors or exam.get("add_anchors"):
         kept = []
         carry = []
         for q in questions:
@@ -142,7 +152,10 @@ def _fragment(spec, page_sets):
     file_index = spec.get("file", 0)
     page = page_sets[file_index][spec["page"]]
     rect = tuple(spec["rect"]) if spec.get("rect") else body_rect_of(page)
-    return {"file": file_index, "page": spec["page"], "rect": rect}
+    frag = {"file": file_index, "page": spec["page"], "rect": rect}
+    if spec.get("keep"):
+        frag["keep"] = True     # 스캔본에서도 trim_trailing_bits 로 다듬지 않는다 (2026-12-12 음악 2차)
+    return frag
 
 
 OCR_SCORE_FIX = {"15": "1.5", "25": "2.5", "1,5": "1.5", "2,5": "2.5"}
@@ -187,7 +200,8 @@ def build(exam, retext=False):
             # 스캔본은 OCR 글로 꼬리말을 못 가려서 그림으로 뗀다. 두 쪽에 걸친 문항은 쪽마다 떼어
             # 가운데에 「물리 (4면 중 3면)」 꼬리말이 끼지 않게 한다 (2026-12-04)
             parts = [render_question(docs, [f]) for f in q["fragments"]]
-            img = stack_images([trim_trailing_bits(x) for x in parts if x is not None])
+            img = stack_images([x if f.get("keep") else trim_trailing_bits(x)
+                                for f, x in zip(q["fragments"], parts) if x is not None])
         else:
             img = render_question(docs, q.get("passage", []) + q["fragments"])
         if exam.get("anchor_pad") and img is not None:
