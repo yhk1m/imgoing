@@ -7,8 +7,43 @@ BASE_W, BASE_H = 842.0, 1191.0
 BODY_TOP, BODY_BOTTOM = 130.0, 1082.0
 COL_X = [(84.0, 419.0), (423.0, 758.0)]
 ANCHOR_X = [88.0, 433.8]
+# 쪽 배치 묶음. 유치원, 초등 시험지(729 x 1032pt)는 단이 쪽 끝 가까이 붙어 번호가 x 43, 377 에 있다 (2026-12-12).
+# exams.json 의 layout 에 이름이나 {col_x, anchor_x, body_top, body_bottom} 을 주면 그 회만 바꾼다.
+LAYOUTS = {
+    "secondary": {"col_x": [(84.0, 419.0), (423.0, 758.0)], "anchor_x": [88.0, 433.8], "body_top": 130.0, "body_bottom": 1082.0,
+                  "min_size": 12.0, "loose": False},
+    # 2013, 2014 유치원, 초등은 번호와 글이 붙어 있고(「2.(가)」, 「11.2009개정」), 2022 유치원 B 1번은 11.2pt 다.
+    # 첫 쪽 유의 사항 번호는 10pt 라 11pt 아래로 거른다.
+    # 둘째 쪽부터는 머리글 없이 y 75pt 에서 글이 시작한다(body_top 85 = 73.6pt)
+    "elementary": {"col_x": [(44.0, 418.0), (430.0, 804.0)], "anchor_x": [49.7, 435.4], "body_top": 85.0, "body_bottom": 1110.0,
+                   "min_size": 11.0, "loose": True, "title_max": 198.0},
+}
+# title_max: 첫 쪽 제목 상자 밑줄로 볼 가로줄의 한계(BASE 단위). 없으면 쪽 높이 30%.
+# 유치원, 초등은 첫 문항이 176pt 에서 시작해 그 아래 가로줄은 자료 상자다(2026-12-12 특수(초등) 2015 A 6번 오른단 위가 잘림)
+TITLE_MAX = None
+
+
+def use_layout(layout=None):
+    """쪽 배치 값을 바꾼다. None 이면 중등 기본값으로 되돌린다."""
+    global COL_X, ANCHOR_X, BODY_TOP, BODY_BOTTOM, ANCHOR_MIN_SIZE, ANCHOR_LOOSE, TITLE_MAX
+    spec = dict(LAYOUTS["secondary"])
+    if isinstance(layout, str):
+        spec.update(LAYOUTS[layout])
+    elif layout:
+        # {"base": "elementary", "body_bottom": 1080}: 정해진 배치에서 몇 값만 바꾼다 (2026-12-12 2009 2차 스캔본 꼬리말)
+        spec.update(LAYOUTS[layout.get("base", "secondary")])
+        spec.update({k: v for k, v in layout.items() if k != "base"})
+    COL_X = [tuple(c) for c in spec["col_x"]]
+    ANCHOR_X = list(spec["anchor_x"])
+    BODY_TOP, BODY_BOTTOM = spec["body_top"], spec["body_bottom"]
+    ANCHOR_MIN_SIZE, ANCHOR_LOOSE = spec["min_size"], spec["loose"]
+    TITLE_MAX = spec.get("title_max")
+
+
 ANCHOR_TOL = 4.0
 ANCHOR_MIN_SIZE = 12.0
+ANCHOR_LOOSE = False
+LOOSE_RE = re.compile(r"^(\d{1,2})\.")
 PAD = 5.0
 # 상자 테두리는 오른쪽 단에서 단 왼쪽 끝 22pt 안쪽(445), 왼쪽 단에서 15pt 안쪽(99)에 있다. 왼쪽 단을 7pt 넓혀 잘라
 # 두 단의 조각을 이어 붙여도 상자 세로줄이 한 줄로 맞게 한다. 왼쪽 끝 82pt 에서 시작하는 【1~3】, [A] 도 덜 잘린다 (2026-12-03 국어).
@@ -62,8 +97,13 @@ def is_stop_line(text):
     return bool(STOP_RE.search(text)) and len(re.sub(r"\s", "", text)) <= 12
 
 
+FORCE_WIDE = False   # exams.json "wide": 단을 나누지 않는 스캔본(OCR 줄이 짧아 가운데를 못 가로지름, 2026-12-12 유치원, 초등 2009 2차)
+
+
 def is_wide(page):
     """단을 나누지 않고 쪽 너비를 다 쓰는 쪽인가. 본문 줄 셋 이상이 가운데를 가로지르면 그렇게 본다."""
+    if FORCE_WIDE:
+        return True
     mid = page["width"] / 2
     sy = page["height"] / BASE_H
     crossing = [l for l in page["lines"]
@@ -87,7 +127,7 @@ def find_marks(pages, anchor_tol=ANCHOR_TOL, sets=False):
             col_lines = sorted((l for l in page["lines"] if _col_of(l, page) == col), key=lambda l: l["y0"])
             for line in col_lines:
                 text = line["text"]
-                m = ANCHOR_RE.match(text)
+                m = (LOOSE_RE if ANCHOR_LOOSE else ANCHOR_RE).match(text)
                 if m and line["size"] >= ANCHOR_MIN_SIZE and abs(line["x0"] - ANCHOR_X[col] * sx) <= anchor_tol:
                     marks.append({"kind": "anchor", "page": page["index"], "col": col, "y": line["y0"], "number": int(m.group(1))})
                     continue
@@ -107,7 +147,8 @@ def find_marks(pages, anchor_tol=ANCHOR_TOL, sets=False):
 def body_top_of(page):
     """본문이 시작하는 y. 첫 쪽처럼 위에 제목 상자가 있으면 그 아래 줄까지 내린다."""
     sy = page["height"] / BASE_H
-    upper = [y for y in page.get("hrules", []) if y < page["height"] * 0.3]
+    limit = TITLE_MAX * sy if TITLE_MAX else page["height"] * 0.3
+    upper = [y for y in page.get("hrules", []) if y < limit]
     return (max(upper) + 2.0) if upper else BODY_TOP * sy
 
 

@@ -26,7 +26,8 @@ for row in rows:
     if not official:
         continue
     row["답"] = official["답"]
-    if str(row["배점"]) != official["배점"]:
+    # 유치원, 초등 2009~2012 정답표에는 배점 칸이 없다 (2026-12-12)
+    if "배점" in official and str(row["배점"]) != official["배점"]:
         fixed.append(f"{row['학년도']} 1차 {row['번호']}번 배점 {row['배점']} -> {official['배점']}")
         row["배점"] = official["배점"]
     done += 1

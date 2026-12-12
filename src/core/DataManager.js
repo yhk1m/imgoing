@@ -22,7 +22,11 @@ const SUBJECTS = [
   { id: '기술', label: '기술', group: '기술가정' },
   { id: '가정', label: '가정', group: '기술가정' },
   { id: '전문상담', label: '전문상담', group: '비교과' },
-  { id: '사서', label: '사서', group: '비교과' }
+  { id: '사서', label: '사서', group: '비교과' },
+  { id: '유치원', label: '유치원', group: '유치원' },
+  { id: '특수(유치원)', label: '특수(유치원)', group: '유치원' },
+  { id: '초등', label: '초등', group: '초등' },
+  { id: '특수(초등)', label: '특수(초등)', group: '초등' }
 ];
 
 function byOrder(order) {

@@ -20,11 +20,16 @@ from kice.check import check_exam, contact_sheet                 # noqa: E402
 from kice.parse_text import parse_question, join_lines                     # noqa: E402
 from kice.read_pages import read_text_pdf, read_scan_pdf         # noqa: E402
 from kice.render import attach_plate, stack_images, render_question, save_webp, trim_leading_rule, trim_trailing_bits               # noqa: E402
-from kice.split_questions import split_questions, lines_in, body_rect_of, unglue_anchors, set_col_bounds, ANCHOR_X, BASE_W   # noqa: E402
+from kice.split_questions import split_questions, lines_in, body_rect_of, unglue_anchors, set_col_bounds, use_layout, BASE_W   # noqa: E402
+import kice.split_questions as sq                                 # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-EXAM_CODE = {"1차": "p1", "2차": "p2", "전공A": "a", "전공B": "b", "전공A 상반기": "sa", "전공B 상반기": "sb", "2차 추가": "p2x"}
+EXAM_CODE = {"1차": "p1", "2차": "p2", "전공A": "a", "전공B": "b", "전공A 상반기": "sa", "전공B 상반기": "sb", "2차 추가": "p2x",
+             # 유치원, 초등 (2026-12-12). 2013~ 교직논술, 교육과정A, B 와 추가 시험, 2009~2012 2차는 셋으로 나뉜다
+             "교직논술": "k", "교육과정A": "ca", "교육과정B": "cb",
+             "교직논술 추가": "kx", "교육과정A 추가": "cax", "교육과정B 추가": "cbx",
+             "2차 교직논술": "p2k", "2차 교육과정A": "p2a", "2차 교육과정B": "p2b"}
 DEFAULT_SUBJECT = "지리"
 CHECK_DIR = "build/check"
 
@@ -42,7 +47,7 @@ def add_anchors(pages, anchors):
     (2026-12-12 음악 2009 1차 3번)."""
     for page_index, col, y in anchors or []:
         page = pages[page_index]
-        x = ANCHOR_X[col] * page["width"] / BASE_W
+        x = sq.ANCHOR_X[col] * page["width"] / BASE_W
         page["lines"].append({"x0": x, "y0": y, "x1": x + 20, "y1": y + 13, "text": "0.", "size": 13.2})
 
 
@@ -50,6 +55,12 @@ def build_auto(exam):
     """text, ocr 방식: 번호 닻으로 나눈다. (문항 목록, 쪽 목록) 을 돌려준다."""
     if exam["mode"] == "ocr":
         pages = read_scan_pdf(pdf_path(exam))
+        if exam.get("anchors"):
+            # anchors: OCR 이 번호를 반도 못 읽는 회는 OCR 번호 줄을 모두 버리고 손으로 적은 자리만 쓴다
+            # (2026-12-12 유치원, 초등 2009 시험지는 글자 층 없는 그림)
+            for page in pages:
+                page["lines"] = [l for l in page["lines"] if not re.match(r"^\s*\d{1,2}\s*[.,]", l["text"])]
+            add_anchors(pages, exam["anchors"])
         add_anchors(pages, exam.get("add_anchors"))
         questions = split_questions(pages, anchor_tol=12.0, pad=exam.get("anchor_pad", 5.0), sets=exam.get("shared_passages", False))
     else:
@@ -85,7 +96,8 @@ def build_auto(exam):
         questions = kept
     merge = set(exam.get("merge_next") or [])
     merge_prev = set(exam.get("merge_prev") or [])
-    if merge or merge_prev or set_anchors or exam.get("add_anchors"):
+    # renumber: 스캔본 OCR 이 번호를 잘못 읽은 회(5를 0으로)는 번호를 일련으로 다시 매긴다 (2026-12-12 유치원 2015 A)
+    if merge or merge_prev or set_anchors or exam.get("add_anchors") or exam.get("anchors") or exam.get("renumber"):
         kept = []
         carry = []
         for q in questions:
@@ -100,8 +112,8 @@ def build_auto(exam):
             kept.append(q)
         for i, q in enumerate(kept, 1):
             q["seq"] = i
-            if exam["category"] == "1차":
-                q["number"] = i
+            if exam["category"] == "1차" or exam.get("renumber") or exam.get("layout") == "elementary":
+                q["number"] = i     # 유치원, 초등은 번호가 1부터 이어진다
         questions = kept
     return questions, [pages]
 
@@ -168,6 +180,8 @@ def fix_ocr_score(score, exam):
 
 
 def build(exam, retext=False):
+    use_layout(exam.get("layout"))      # 유치원, 초등은 "elementary" (2026-12-12)
+    sq.FORCE_WIDE = bool(exam.get("wide"))
     questions, page_sets = build_manual(exam) if exam["mode"] == "manual" else build_auto(exam)
     docs = [fitz.open(pdf_path(exam, i)) for i in range(len(exam["files"]))]
     subject = subject_of(exam)
