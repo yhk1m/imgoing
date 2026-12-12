@@ -8,7 +8,7 @@ DATA_PATH = "public/data/지리.json"
 
 def data_path(subject="지리"):
     return f"public/data/{subject}.json"
-CATEGORY_ORDER = ["전공A", "전공B", "1차", "2차"]
+CATEGORY_ORDER = ["전공A", "전공B", "전공A 상반기", "전공B 상반기", "1차", "2차", "2차 추가"]
 TEXT_FIELDS = ["발문", "문항내용", "작성방법", "배점", "유형"]
 TAG_DEFAULTS = {"과목": "", "세부과목": "", "답": "", "정답개념": [], "개념검수": False}
 FIELD_ORDER = ["순번", "학년도", "분류", "번호", "일련", "유형", "배점", "과목", "세부과목",

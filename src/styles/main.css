@@ -316,8 +316,8 @@ a.btn { text-decoration: none; }
 }
 
 /* 분류: 전공은 진하게, 옛 1차와 2차는 연하게 */
-.badge-전공A, .badge-전공B { background: var(--gray-800); color: #ffffff; }
-.badge-1차, .badge-2차 { background: var(--gray-200); color: var(--text-strong); }
+.badge-a, .badge-b, .badge-sa, .badge-sb { background: var(--gray-800); color: #ffffff; }
+.badge-p1, .badge-p2, .badge-p2x { background: var(--gray-200); color: var(--text-strong); }
 
 /* 유형: 테두리만 */
 [class*="badge-type-"] {

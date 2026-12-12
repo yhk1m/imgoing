@@ -119,3 +119,9 @@ def test_score_after_many_formula_lines():
     lines += [L(88, 470, "이다. 기댓값과 분산의 값을 구하여 순서대로 쓰시오. [2점]", 13.2)]
     r = parse_question(lines, "전공A")
     assert r["배점"] == "2"
+
+
+def test_extra_second_round_is_long_essay():
+    # 2012 전문상담교사 2차처럼 따로 치른 2차 시험(「2차 추가」)도 논술형
+    lines = [L(88, 143, "1. 다음 사례를 읽고 물음에 답하시오.【25점】", 13.2), L(106, 200, "민수는 중학교 1학년이다.")]
+    assert parse_question(lines, "2차 추가")["유형"] == "논술형"

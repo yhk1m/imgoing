@@ -26,17 +26,18 @@ export const API_URL = 'https://script.google.com/macros/s/AKfycbzWWtSoxj4GDc0-C
 export const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1d320Ek3j_OkwFnnbYsFNMHfU_UcEGelQEYyeIkFxzi8/edit';
 
 /** 과목 → 그림 폴더 이름 (public/images/{폴더}) */
-export const SUBJECT_DIR = { '지리': '지리', '역사': '역사', '일반사회': '일반사회', '도덕윤리': '도덕윤리', '영어': '영어', '수학': '수학', '국어': '국어', '물리': '물리', '화학': '화학', '생물': '생물', '지구과학': '지구과학', '정보컴퓨터': '정보컴퓨터', '체육': '체육', '가정': '가정', '기술': '기술', '미술': '미술' };
+export const SUBJECT_DIR = { '지리': '지리', '역사': '역사', '일반사회': '일반사회', '도덕윤리': '도덕윤리', '영어': '영어', '수학': '수학', '국어': '국어', '물리': '물리', '화학': '화학', '생물': '생물', '지구과학': '지구과학', '정보컴퓨터': '정보컴퓨터', '체육': '체육', '가정': '가정', '기술': '기술', '미술': '미술', '전문상담': '전문상담' };
 
 /** 과목 → 화면에 보이는 이름. id(파일, 폴더, 예시답안 키)와 다를 때만 적는다. 정식 과목명은 「도덕·윤리」(2026-12-02 사용자 요청) */
 export const SUBJECT_LABEL = { '도덕윤리': '도덕·윤리' };
 export const subjectLabel = id => SUBJECT_LABEL[id] || id;
 
 /** 분류 → 그림 파일 이름에 쓰는 시험 코드 */
-export const EXAM_CODE = { '1차': 'p1', '2차': 'p2', '전공A': 'a', '전공B': 'b' };
+// 따로 치른 시험(2015 전문상담 상반기, 2012 전문상담교사 2차)은 분류를 따로 둔다 (2026-12-12)
+export const EXAM_CODE = { '1차': 'p1', '2차': 'p2', '전공A': 'a', '전공B': 'b', '전공A 상반기': 'sa', '전공B 상반기': 'sb', '2차 추가': 'p2x' };
 
 /** 분류를 늘어놓는 순서 */
-export const CATEGORY_ORDER = ['전공A', '전공B', '1차', '2차'];
+export const CATEGORY_ORDER = ['전공A', '전공B', '전공A 상반기', '전공B 상반기', '1차', '2차', '2차 추가'];
 
 /** 유형을 늘어놓는 순서 */
 export const TYPE_ORDER = ['기입형', '서술형', '논술형', '객관식'];

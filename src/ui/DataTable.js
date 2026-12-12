@@ -1,5 +1,6 @@
 // © 2026 김용현
 import { keyOf, questionKey, answerKey } from '../core/questionKey.js';
+import { EXAM_CODE } from '../config.js';
 import { conceptsOf } from '../core/concepts.js';
 import { confirmedView } from '../core/confirmedAnswer.js';
 import { icon } from './icons.js';
@@ -99,7 +100,7 @@ export function renderTableRows(data, currentSubject, devMode, editStore, answer
     return `
       <tr class="q-row" ${rowAttrs}>
         <td class="num">${safeYear}</td>
-        <td><span class="badge badge-${safeCat}">${safeCat}</span></td>
+        <td><span class="badge badge-${EXAM_CODE[item.분류] || 'x'}">${safeCat}</span></td>
         <td class="num">${safeNum}</td>
         ${shortCell('유형', `<span class="badge badge-type-${escapeHtml(typeValue)}">${escapeHtml(typeValue)}</span>`)}
         ${shortCell('배점', `<strong class="num">${escapeHtml(String(valueOf(item, '배점') ?? ''))}</strong>`)}

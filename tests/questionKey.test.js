@@ -19,6 +19,8 @@ test('그림 파일 이름은 학년도_시험코드_일련 두 자리', () => {
   assert.equal(imageFileNameOf(q), '2026_a_09');
   assert.equal(imageFileNameOf({ 학년도: '2012', 분류: '1차', 번호: '5', 일련: 5 }), '2012_p1_05');
   assert.equal(imageFileNameOf({ 학년도: '2011', 분류: '2차', 번호: '3', 일련: 3 }), '2011_p2_03');
+  assert.equal(imageFileNameOf({ 학년도: '2015', 분류: '전공A 상반기', 번호: '4', 일련: 4 }), '2015_sa_04');
+  assert.equal(imageFileNameOf({ 학년도: '2012', 분류: '2차 추가', 번호: '1', 일련: 1 }), '2012_p2x_01');
 });
 
 test('findQuestion 은 글자와 숫자를 가리지 않고 찾는다', () => {

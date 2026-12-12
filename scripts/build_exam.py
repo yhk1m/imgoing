@@ -24,7 +24,7 @@ from kice.split_questions import split_questions, lines_in, body_rect_of, unglue
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-EXAM_CODE = {"1차": "p1", "2차": "p2", "전공A": "a", "전공B": "b"}
+EXAM_CODE = {"1차": "p1", "2차": "p2", "전공A": "a", "전공B": "b", "전공A 상반기": "sa", "전공B 상반기": "sb", "2차 추가": "p2x"}
 DEFAULT_SUBJECT = "지리"
 CHECK_DIR = "build/check"
 

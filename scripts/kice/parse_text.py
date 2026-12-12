@@ -78,7 +78,7 @@ def _join_write(lines):
 def _kind(category, section, stem, score):
     if section:
         return section
-    if category == "2차":
+    if category.startswith("2차"):   # 「2차 추가」(2012 전문상담교사)도
         return "논술형"
     if category == "1차":
         return "객관식"
