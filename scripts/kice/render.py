@@ -37,6 +37,18 @@ def render_question(doc, fragments):
     return stack_images(parts)
 
 
+def attach_plate(question, plate):
+    """컬러 도판 조각을 문항 그림 아래에 붙인다. 도판이 문항보다 넓으면 문항 너비로 줄여
+    모의고사 2단에 넣어도 문항 글자가 작아지지 않게 한다 (2026-12-12 미술)."""
+    if plate is None:
+        return question
+    if question is None:
+        return plate
+    if plate.width > question.width:
+        plate = plate.resize((question.width, round(plate.height * question.width / plate.width)), Image.LANCZOS)
+    return stack_images([question, plate])
+
+
 def stack_images(parts):
     """그림 조각을 GAP 을 두고 위아래로 이어 붙인다. 조각이 없으면 None."""
     if not parts:
