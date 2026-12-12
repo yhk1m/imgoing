@@ -20,7 +20,8 @@ const SUBJECTS = [
   { id: '미술', label: '미술', group: '예체능' },
   { id: '기술', label: '기술', group: '기술가정' },
   { id: '가정', label: '가정', group: '기술가정' },
-  { id: '전문상담', label: '전문상담', group: '상담' }
+  { id: '전문상담', label: '전문상담', group: '비교과' },
+  { id: '사서', label: '사서', group: '비교과' }
 ];
 
 function byOrder(order) {
