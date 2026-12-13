@@ -71,7 +71,7 @@ function addAnswer(body, approved) {
   const key = String(body.key || '').trim();
   const name = String(body.name || '').trim().slice(0, MAX_NAME) || '익명';
   const content = String(body.content || '').trim();
-  if (!/^([가-힣()]{1,12}_)?\d{4}_(1차|2차|전공A|전공B|전공A 상반기|전공B 상반기|2차 추가|교직논술|교육과정A|교육과정B|교직논술 추가|교육과정A 추가|교육과정B 추가|2차 교직논술|2차 교육과정A|2차 교육과정B)_\d{1,2}$/.test(key)) return { ok: false, error: 'bad key' };
+  if (!/^([가-힣()]{1,12}_)?\d{4}_(1차|2차|전공A|전공B|전공A 상반기|전공B 상반기|2차 추가|교직논술|교육과정A|교육과정B|교직논술 추가|교육과정A 추가|교육과정B 추가|2차 교직논술|2차 교육과정A|2차 교육과정B|논술|논술 상반기)_\d{1,2}$/.test(key)) return { ok: false, error: 'bad key' };
   if (!content || content.length > MAX_CONTENT) return { ok: false, error: 'bad content' };
 
   const lock = LockService.getScriptLock();

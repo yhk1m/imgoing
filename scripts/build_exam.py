@@ -29,7 +29,9 @@ EXAM_CODE = {"1차": "p1", "2차": "p2", "전공A": "a", "전공B": "b", "전공
              # 유치원, 초등 (2026-12-12). 2013~ 교직논술, 교육과정A, B 와 추가 시험, 2009~2012 2차는 셋으로 나뉜다
              "교직논술": "k", "교육과정A": "ca", "교육과정B": "cb",
              "교직논술 추가": "kx", "교육과정A 추가": "cax", "교육과정B 추가": "cbx",
-             "2차 교직논술": "p2k", "2차 교육과정A": "p2a", "2차 교육과정B": "p2b"}
+             "2차 교직논술": "p2k", "2차 교육과정A": "p2a", "2차 교육과정B": "p2b",
+             # 중등 교육학 논술 2014~ 와 2014, 2015 상반기 시험 (2026-12-13)
+             "논술": "e", "논술 상반기": "es"}
 DEFAULT_SUBJECT = "지리"
 CHECK_DIR = "build/check"
 
@@ -67,6 +69,8 @@ def build_auto(exam):
         pages = read_text_pdf(pdf_path(exam))
         if exam.get("anchor_glued"):
             unglue_anchors(pages)
+        # 글자 층 없는 그림 쪽이 섞인 회 (2026-12-13 한문 2016 전공A 마지막 쪽)
+        add_anchors(pages, exam.get("add_anchors"))
         # anchor_tol: 번호가 단 왼쪽 끝에서 안쪽으로 들어가 찍힌 회 (2026-12-04 화학 2021 전공B 6번, x 445pt)
         questions = split_questions(pages, anchor_tol=exam.get("anchor_tol", 4.0), pad=exam.get("anchor_pad", 5.0),
                                     sets=exam.get("shared_passages", False))

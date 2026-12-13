@@ -27,7 +27,9 @@ def check_exam(exam, rows, images):
         # 국어처럼 두 쪽에 걸친 공통 지문을 단 문항은 exams.json 의 max_height 로 넓힌다
         if img.height < exam.get("min_height", MIN_HEIGHT) or img.height > exam.get("max_height", MAX_HEIGHT):
             problems.append(f"{name}: 그림 높이 {img.height}px")
-        if not row["발문"] and exam.get("mode") != "ocr":   # 스캔본 발문은 그림을 보고 손으로 적는다
+        # 스캔본 발문은 그림을 보고 손으로 적는다. 글자 층 없는 그림 쪽 문항은 add_anchors 로 넣는다(한문 2016 전공A)
+        image_page = row["일련"] in exam.get("no_text_ok", [])
+        if not row["발문"] and exam.get("mode") != "ocr" and not image_page:
             problems.append(f"{name}: 발문 없음")
         if not row["배점"]:
             problems.append(f"{name}: 배점 없음")
@@ -35,6 +37,9 @@ def check_exam(exam, rows, images):
         # 원본 작성 방법이 마침표 없이 끝나는 문항(눈으로 확인함)은 exams.json 의 write_end_ok 에 일련을 둔다
         if row["일련"] in exam.get("write_end_ok", []):
             msgs = [m for m in msgs if not m.startswith("작성 방법 마지막")]
+        # 선택지가 그림 안에 든 객관식(눈으로 확인함)은 choices_in_image 에 일련을 둔다 (2026-12-13 보건 2011 1차 5번)
+        if row["일련"] in exam.get("choices_in_image", []):
+            msgs = [m for m in msgs if not m.startswith("객관식인데")]
         problems.extend(f"{name}: {m}" for m in msgs)
     return problems
 
@@ -51,7 +56,8 @@ def completeness_problems(row, ocr=False):
         # 작성 방법 상자 아래의 주석(「* 2022 개정 사회과 교육과정(…고시 …)」)은 떼고 본다
         # 본문 속 「교육과정* 내용」처럼 낱말에 붙은 별표는 남기고, 띄어 쓴 별표부터를 주석으로 본다
         last = re.sub(r"\s+\*\s.*$", "", last) or last
-        if not last.endswith((".", ".)")):
+        # 특수의 「[관련 법령(…)에 근거할 것.]」처럼 대괄호로 묶은 끝 항목도 있다 (2026-12-13)
+        if not last.endswith((".", ".)", ".]")):
             out.append(f"작성 방법 마지막 항목이 '것.'으로 끝나지 않음: {last[-20:]}")
     # OCR 은 동그라미 숫자를 거의 못 읽는다. 스캔본은 점검표를 눈으로 본다.
     if row["유형"] == "객관식" and not ocr and "⑤" not in row.get("문항내용", ""):
