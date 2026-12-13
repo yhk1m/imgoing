@@ -85,6 +85,9 @@ def build_auto(exam):
     # merge_prev: 단 넘김 같은 조각을 새 문항으로 잘못 잡은 닻. 그 조각을 앞 문항 뒤에 붙인다 (2026-12-03 수학 2012 1차)
     # set_anchors: 스캔본에서 공통 지문 머리(「[11~12] 다음 글을」)를 문항 번호로 잘못 잡은 닻 {"일련": [첫 번호, 끝 번호]}.
     # 그 조각을 뒤따르는 (끝-첫+1)개 문항의 공통 지문으로 단다 (2026-12-03 국어 2009, 2012 1차)
+    # drop: 마지막 쪽 빈 단처럼 문항이 아닌 조각을 지운다 (2026-12-13 중국어 2009 1차)
+    if exam.get("drop"):
+        questions = [q for q in questions if q["seq"] not in set(exam["drop"])]
     set_anchors = {int(k): v for k, v in (exam.get("set_anchors") or {}).items()}
     if set_anchors:
         kept, pending = [], []
@@ -101,7 +104,7 @@ def build_auto(exam):
     merge = set(exam.get("merge_next") or [])
     merge_prev = set(exam.get("merge_prev") or [])
     # renumber: 스캔본 OCR 이 번호를 잘못 읽은 회(5를 0으로)는 번호를 일련으로 다시 매긴다 (2026-12-12 유치원 2015 A)
-    if merge or merge_prev or set_anchors or exam.get("add_anchors") or exam.get("anchors") or exam.get("renumber"):
+    if merge or merge_prev or set_anchors or exam.get("add_anchors") or exam.get("anchors") or exam.get("renumber") or exam.get("drop"):
         kept = []
         carry = []
         for q in questions:
@@ -222,7 +225,8 @@ def build(exam, retext=False):
                                 for f, x in zip(q["fragments"], parts) if x is not None])
         else:
             img = render_question(docs, q.get("passage", []) + q["fragments"])
-        if exam.get("anchor_pad") and img is not None:
+        # no_rule_trim: 이어 쓰는 아랍 글씨 첫 줄이 가로줄처럼 진해 함께 잘려 나가는 회 (2026-12-13 아랍어 2011 1차)
+        if exam.get("anchor_pad") and img is not None and not exam.get("no_rule_trim"):
             img = trim_leading_rule(img)    # 위 여백을 넓히면 머리 구분선이나 앞 상자 밑변이 딸려 온다
         # plates: 따로 된 컬러 도판 PDF(files 의 두 번째 파일)에서 문항 번호 칸을 잘라 그림 아래에 붙인다.
         # {"일련": [{"file": 1, "page": 0, "rect": [...]}]}. 도판 칸의 글(「(가)」 이름표)은 문항 글에 넣지 않는다 (2026-12-12 미술)
