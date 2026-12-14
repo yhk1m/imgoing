@@ -36,6 +36,7 @@ function rank(list, v) {
 // 문항 전체와 고른 문항은 창을 닫아도 남겨 둔다
 let ALL = [];
 let SUBJECTS = [];
+let SUBJECT_GROUP = {}; // 과목 id → 교과군 (과목 목록 묶음)
 const checked = new Set(); // ALL 의 _idx. 넣은 순서가 곧 PDF 순서다 (Set 은 넣은 순서를 지킨다)
 let sourceMode = 'end';     // 출처: 'end' 문제지 끝 표, 'each' 문항마다
 
@@ -75,6 +76,8 @@ export function renderMockExamModal() {
         <div class="me-body" id="meBody"></div>
         <div class="me-preview" id="mePreview"></div>
         <div class="me-footer" id="meFooter"></div>
+        <div class="me-subject-backdrop" id="meSubjectBackdrop" hidden></div>
+        <aside class="me-subject-panel" id="meSubjectPanel" aria-label="과목 고르기" hidden></aside>
       </div>
     </div>
   `;
@@ -87,9 +90,51 @@ export function bindMockExamEvents() {
     if (e.target === modal) closeMockExam();
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && modal.classList.contains('open')) closeMockExam();
+    if (e.key !== 'Escape' || !modal.classList.contains('open')) return;
+    // 과목 목록이 열려 있으면 목록만 닫는다
+    if (!document.getElementById('meSubjectPanel').hidden) closeSubjectPanel();
+    else closeMockExam();
   });
   document.querySelector('.mockexam-wizard').addEventListener('click', e => e.stopPropagation());
+
+  document.getElementById('meSubjectBackdrop').addEventListener('click', closeSubjectPanel);
+  document.getElementById('meSubjectPanel').addEventListener('click', e => {
+    if (e.target.closest('#meSubjectPanelClose')) { closeSubjectPanel(); return; }
+    const toggle = e.target.closest('.subject-group-toggle');
+    if (toggle) {
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
+      toggle.setAttribute('aria-expanded', String(open));
+      document.getElementById(toggle.getAttribute('aria-controls')).hidden = !open;
+      return;
+    }
+    const item = e.target.closest('.subject-item');
+    if (!item) return;
+    closeSubjectPanel();
+    if (item.dataset.subject === state.subject) return;
+    state.subject = item.dataset.subject;
+    applyFilters();
+    refresh();
+  });
+}
+
+// ── 과목 목록 (2026-12-14 사용자 요청: 칩 대신 햄버거 단추, 오른쪽에서 나오는 목록) ──
+
+function openSubjectPanel() {
+  const panel = document.getElementById('meSubjectPanel');
+  panel.hidden = false;
+  document.getElementById('meSubjectBackdrop').hidden = false;
+  document.getElementById('meSubjectBtn')?.setAttribute('aria-expanded', 'true');
+  (panel.querySelector('.subject-item.active') || panel.querySelector('.subject-item'))?.focus();
+}
+
+function closeSubjectPanel() {
+  const panel = document.getElementById('meSubjectPanel');
+  if (panel.hidden) return;
+  panel.hidden = true;
+  document.getElementById('meSubjectBackdrop').hidden = true;
+  const btn = document.getElementById('meSubjectBtn');
+  btn?.setAttribute('aria-expanded', 'false');
+  btn?.focus();
 }
 
 export async function openMockExam(currentSubject, dm, recency = new Map(), baseYear = null, favorites = null) {
@@ -108,6 +153,7 @@ export async function openMockExam(currentSubject, dm, recency = new Map(), base
   try {
     if (ALL.length === 0) {
       SUBJECTS = await dm.getSubjectsWithData();
+      SUBJECT_GROUP = Object.fromEntries(dm.getSubjects().map(s => [s.id, s.group]));
       for (const subj of SUBJECTS) {
         const data = await dm.loadSubject(subj);
         for (const q of data) {
@@ -132,6 +178,7 @@ export async function openMockExam(currentSubject, dm, recency = new Map(), base
 }
 
 function closeMockExam() {
+  closeSubjectPanel();
   document.getElementById('mockExamModal').classList.remove('open');
   document.body.style.overflow = '';
 }
@@ -210,7 +257,7 @@ function renderPicker() {
   applyFilters();
   const body = document.getElementById('meBody');
   body.innerHTML = `
-    <div class="me-subject-chips" id="meSubjectChips" role="radiogroup" aria-label="과목"></div>
+    <div class="me-subject-chips" id="meSubjectChips"></div>
     <div class="me-filter-bar" id="meFilterBar"></div>
     <div class="me-list-head" id="meListHead"></div>
     <div class="me-table-wrap">
@@ -233,14 +280,49 @@ function refresh() {
 
 function renderChips() {
   const { counts, total } = subjectCounts();
-  const chip = (value, label, count) => {
-    const on = state.subject === value;
-    return `<button type="button" class="me-chip${on ? ' active' : ''}" role="radio" aria-checked="${on}" data-subject="${escHtml(value)}">
-      ${escHtml(label)}<span class="me-chip-count num">${count.toLocaleString()}</span>
+  const curLabel = state.subject ? subjectLabel(state.subject) : '모든 과목';
+  const curCount = state.subject ? counts[state.subject] : total;
+  document.getElementById('meSubjectChips').innerHTML = `
+    <button type="button" class="me-subject-btn" id="meSubjectBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="meSubjectPanel">
+      ${icon.menu(18)}<span>${escHtml(curLabel)}</span><span class="me-chip-count num">${curCount.toLocaleString()}</span>
     </button>`;
+  document.getElementById('meSubjectBtn').addEventListener('click', openSubjectPanel);
+
+  // 과목 목록: 본 화면 목록과 같은 묶음, 묶음은 처음에 접어 둔다
+  const item = (value, label, count, nested) => {
+    const on = state.subject === value;
+    return `
+      <button type="button" class="subject-item${nested ? ' nested' : ''}${on ? ' active' : ''}" data-subject="${escHtml(value)}" aria-current="${on}">
+        <span>${escHtml(label)}</span><span class="me-chip-count num">${count.toLocaleString()}</span>${icon.check(18)}
+      </button>`;
   };
-  document.getElementById('meSubjectChips').innerHTML =
-    chip('', '모든 과목', total) + SUBJECTS.map(s => chip(s, subjectLabel(s), counts[s])).join('');
+  const groups = [];
+  for (const s of SUBJECTS) {
+    const name = SUBJECT_GROUP[s] || s;
+    let g = groups.find(x => x.name === name);
+    if (!g) groups.push(g = { name, items: [] });
+    g.items.push(s);
+  }
+  const body = groups.map((g, i) => {
+    if (g.items.length === 1) return item(g.items[0], subjectLabel(g.items[0]), counts[g.items[0]], false);
+    const id = `meSubjectGroup${i}`;
+    const sum = g.items.reduce((n, s) => n + counts[s], 0);
+    return `
+      <div class="subject-group">
+        <button type="button" class="subject-item subject-group-toggle" aria-expanded="false" aria-controls="${id}">
+          <span>${escHtml(g.name)}</span><span class="me-chip-count num">${sum.toLocaleString()}</span>${icon.chevronDown(18)}
+        </button>
+        <div class="subject-group-items" id="${id}" hidden>${g.items.map(s => item(s, subjectLabel(s), counts[s], true)).join('')}
+        </div>
+      </div>`;
+  }).join('');
+  document.getElementById('meSubjectPanel').innerHTML = `
+    <div class="subject-sheet-head">
+      <h2>과목 고르기</h2>
+      <button type="button" class="subject-sheet-close" id="meSubjectPanelClose" aria-label="닫기">${icon.close(20)}</button>
+    </div>
+    <div class="subject-sheet-body">${item('', '모든 과목', total, false)}${body}
+    </div>`;
 }
 
 function renderFilterBar() {
@@ -503,14 +585,6 @@ function refreshSelection() {
 
 function bindPickerEvents() {
   const body = document.getElementById('meBody');
-
-  body.querySelector('#meSubjectChips').addEventListener('click', e => {
-    const chip = e.target.closest('.me-chip');
-    if (!chip || chip.dataset.subject === state.subject) return;
-    state.subject = chip.dataset.subject;
-    applyFilters();
-    refresh();
-  });
 
   const bar = body.querySelector('#meFilterBar');
   bar.addEventListener('change', e => {

@@ -117,6 +117,56 @@
 .me-chip-count { font-size: var(--fs-caption); color: var(--text-muted); }
 .me-chip.active .me-chip-count { color: var(--bg); opacity: 0.8; }
 
+/* 과목 단추와 오른쪽 과목 목록 (2026-12-14, 칩 대신) */
+.mockexam-wizard { position: relative; }
+
+.me-subject-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--ctl-weak);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), scale var(--dur-fast) var(--ease);
+}
+.me-subject-btn:hover { background: var(--ctl-weak-press); }
+.me-subject-btn:active { scale: 0.97; }
+.me-subject-btn .me-chip-count { font-weight: var(--fw-medium); }
+
+.me-subject-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(16, 24, 40, 0.32);
+  animation: fade-in var(--dur) var(--ease-enter);
+}
+.me-subject-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 21;
+  width: min(320px, 86%);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-3);
+  animation: sheet-in-right var(--dur) var(--ease-enter);
+}
+.me-subject-panel[hidden], .me-subject-backdrop[hidden] { display: none; }
+.me-subject-panel .subject-item > span:first-child { flex: 1; }
+.me-subject-panel .subject-item .me-chip-count { margin-right: var(--sp-2); }
+.me-subject-panel .subject-item.subject-group-toggle .icon { visibility: visible; color: var(--text-muted); transition: transform var(--dur-fast) var(--ease); }
+.me-subject-panel .subject-item.subject-group-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
+
 /* 조건 칸: 이름이 늘 보이게 */
 .me-filter-bar {
   display: flex;
@@ -443,7 +493,6 @@
   }
   .me-header { padding-left: var(--page-x); }
   .me-body, .me-footer, .me-preview { padding-left: var(--page-x); padding-right: var(--page-x); }
-  .me-subject-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--page-x)); padding-left: var(--page-x); padding-right: var(--page-x); scrollbar-width: none; }
   .me-search { max-width: none; flex-basis: 100%; }
   .me-field { flex: 1 1 calc(50% - 4px); }
   .me-field select { max-width: none; width: 100%; }
