@@ -33,12 +33,13 @@ const SUBJECTS = [
   { id: '사서', label: '사서', group: '비교과' },
   { id: '보건', label: '보건', group: '비교과' },
   { id: '영양', label: '영양', group: '비교과' },
+  // 특수는 중등, 유치원, 초등을 한 묶음으로 (2026-12-14 사용자 요청)
   { id: '특수', label: subjectLabel('특수'), group: '특수' },
+  { id: '특수(유치원)', label: '특수(유치원)', group: '특수' },
+  { id: '특수(초등)', label: '특수(초등)', group: '특수' },
   { id: '교육학', label: '교육학', group: '교육학' },
   { id: '유치원', label: '유치원', group: '유치원' },
-  { id: '특수(유치원)', label: '특수(유치원)', group: '유치원' },
-  { id: '초등', label: '초등', group: '초등' },
-  { id: '특수(초등)', label: '특수(초등)', group: '초등' }
+  { id: '초등', label: '초등', group: '초등' }
 ];
 
 function byOrder(order) {
