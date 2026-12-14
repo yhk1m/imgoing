@@ -32,7 +32,8 @@ export function renderSubjectMenuButton(subjects, activeId) {
 
 /** 휴대폰: 왼쪽에서 나오는 과목 목록.
  *  과목이 여럿인 교과군(사회과)은 과목과 같은 모양의 줄에 아래 화살표를 달고, 누르면 그 아래 과목이 펼쳐진다.
- *  지금 과목이 든 교과군은 펼쳐 둔다. 과목이 하나뿐인 교과군(수학, 영어)은 과목만 둔다 (2026-12-03 사용자 요청) */
+ *  교과군은 처음에 모두 접어 둔다(지금 과목이 든 교과군도, 2026-12-14 사용자 요청).
+ *  과목이 하나뿐인 교과군(수학, 영어)은 과목만 둔다 (2026-12-03 사용자 요청) */
 export function renderSubjectSheet(subjects, activeId) {
   const groups = [];
   for (const s of subjects) {
@@ -46,7 +47,7 @@ export function renderSubjectSheet(subjects, activeId) {
               </button>`;
   const body = groups.map((g, i) => {
     if (g.items.length === 1) return item(g.items[0], false);
-    const open = g.items.some(s => s.id === activeId);
+    const open = false;
     const id = `subjectGroup${i}`;
     return `
           <div class="subject-group">
