@@ -52,9 +52,9 @@ body { min-height: 100vh; }
   white-space: nowrap;
 }
 
-/* 휴대폰 과목 버튼 (넓은 화면에서는 숨김) */
+/* 과목 버튼: 누르면 과목 목록이 나온다 (2026-12-14 사용자 요청으로 PC 에서도 탭 대신 이 버튼) */
 .subject-menu-btn {
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 44px;
@@ -137,6 +137,26 @@ body { min-height: 100vh; }
 .subject-item.subject-group-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
 .subject-group-items[hidden] { display: none; }
 .subject-item.nested { padding-left: var(--sp-6); }
+
+/* 가로 과목 탭은 쓰지 않는다. 과목이 많아 한 줄에 너무 펼쳐져서 (2026-12-14) */
+.topbar .tabs-wrapper { display: none; }
+
+/* 넓은 화면: 과목 버튼은 머리 맨 오른쪽, 목록은 오른쪽에서 나온다 */
+@media (min-width: 769px) {
+  .header { padding-bottom: var(--sp-4); }
+  .subject-menu-btn { order: 4; margin-left: 0; }
+  .subject-sheet {
+    left: auto;
+    right: 0;
+    width: 340px;
+    border-radius: var(--r-sheet) 0 0 var(--r-sheet);
+    animation-name: sheet-in-right;
+  }
+}
+@keyframes sheet-in-right {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
 
 .subject-item {
   width: 100%;
